@@ -838,3 +838,23 @@
 @media(max-width:768px){
  .rugos-sf036c{--rugos-card-width:calc((100vw - 2 * var(--rugos-u) * 1.75 - 14px) / 1.1)}
 }
+
+/* R4: restore section rhythm from the full-resolution desktop/mobile references. */
+@media(min-width:769px){
+ .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*12.625)}
+ .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*7.75)}
+ .rugos-sf036c .section4{padding-bottom:calc(var(--rugos-u)*4.5)}
+ .rugos-sf036c .section6{padding-bottom:calc(var(--rugos-u)*4.5)}
+ .rugos-sf036c .section7{padding-bottom:calc(var(--rugos-u)*6)}
+ .rugos-sf036c .section8{padding-bottom:calc(var(--rugos-u)*2.5)}
+ .rugos-sf036c .section10{padding-bottom:calc(var(--rugos-u)*3)}
+ .rugos-sf036c .section12 .figure-img1{padding-bottom:calc(var(--rugos-u)*3)}
+ .rugos-sf036c .section13{padding-bottom:calc(var(--rugos-u)*10)}
+}
+@media(max-width:768px){
+ .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*1.35)}
+ .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*5.95)}
+ .rugos-sf036c .section5{--rugos-card-width:calc((100vw - 2 * var(--rugos-u) * 1.75 - 14px) / 1.2)}
+ .rugos-sf036c .section6 .app-int-img{width:90%;margin-inline:auto}
+ .rugos-sf036c .section7 .con-head-tit{padding-block:calc(var(--rugos-u)*1.1)}
+}
