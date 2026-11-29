@@ -909,3 +909,25 @@
  .rugos-sf036c .section1 .icon-txt1{font-size:6.8vw;line-height:1}
  .rugos-sf036c .section1 .icon-txt2{font-size:2.85vw;line-height:1.1}
 }
+
+/* Hero reference grid: text and icons use independent anchors; font changes cannot push icons outside. */
+.rugos-sf036c .section1 .desc-left .hero-line{display:block;white-space:nowrap;width:max-content;transform-origin:left top}
+.rugos-sf036c .section1 .desc-left .hero-title-mobile{display:none}
+.rugos-sf036c .section1 .icon-list{position:absolute;left:0;display:flex;flex-direction:column;gap:0}
+.rugos-sf036c .section1 .icon-box{flex:none;margin:0;align-items:center}
+@media(min-width:769px){
+ .rugos-sf036c .section1 .desc-left .txt1{width:74%;font-size:calc(var(--rugos-u)*6.9);line-height:.93}
+ .rugos-sf036c .section1 .desc-left .txt2{margin:calc(var(--rugos-u)*1.4) 0 0}
+ .rugos-sf036c .section1 .icon-list{top:calc(var(--rugos-u)*24.8);width:50%}
+ .rugos-sf036c .section1 .icon-box{height:calc(var(--rugos-u)*8.5);align-items:flex-start}
+ .rugos-sf036c .section1 .icon-img{width:calc(var(--rugos-u)*5.5)}
+}
+@media(max-width:768px){
+ .rugos-sf036c .section1 .desc-left .hero-title-desktop{display:none}
+ .rugos-sf036c .section1 .desc-left .hero-title-mobile{display:block}
+ .rugos-sf036c .section1 .desc-left .txt1{width:59%;font-size:11.3vw;line-height:.98}
+ .rugos-sf036c .section1 .desc-left .txt2{margin:3.4vw 0 0}
+ .rugos-sf036c .section1 .icon-list{top:65.1vw;width:70%}
+ .rugos-sf036c .section1 .icon-box{height:18.25vw;align-items:flex-start}
+ .rugos-sf036c .section1 .icon-img{width:11.6vw}
+}

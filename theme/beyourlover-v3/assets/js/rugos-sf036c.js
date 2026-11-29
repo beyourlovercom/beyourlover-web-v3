@@ -2,6 +2,10 @@
 'use strict';
 const root=document.querySelector('[data-rugos-sf036c]');if(!root)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const heroTitle=root.querySelector('.section1 .txt1');
+const fitHeroTitle=()=>{if(!heroTitle)return;const width=heroTitle.clientWidth;if(!width)return;heroTitle.querySelectorAll('.hero-line').forEach(line=>{line.style.transform='none';const w=line.offsetWidth;if(w)line.style.transform='scaleX('+Math.min(1,width/w)+')';});};
+fitHeroTitle();window.addEventListener('resize',fitHeroTitle,{passive:true});document.fonts?.ready.then(fitHeroTitle);
+
 root.querySelectorAll('.media-carousel').forEach(c=>{
  const track=c.querySelector('.media-carousel__swiper');if(!track)return;
  const slides=[...track.querySelectorAll('.swiper-slide')];if(!slides.length)return;

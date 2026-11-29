@@ -6,7 +6,7 @@
 					<div class="desc-content">
 						<div class="desc-left">
 							<div class="desc-left-inner" data-reveal>
-								<div class="txt1">A WHOLE NEW BALL GAME</div>
+								<div class="txt1"><span class="hero-title-desktop"><span class="hero-line">A WHOLE NEW</span><span class="hero-line">BALL GAME</span></span><span class="hero-title-mobile"><span class="hero-line">A WHOLE</span><span class="hero-line">NEW BALL</span><span class="hero-line">GAME</span></span></div>
 								<div class="txt2">Break Free <br>From the Norm</div>
 								<div class="icon-list">
 									<div class="icon-box">
