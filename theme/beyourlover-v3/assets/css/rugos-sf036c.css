@@ -931,3 +931,16 @@
  .rugos-sf036c .section1 .icon-box{height:18.25vw;align-items:flex-start}
  .rugos-sf036c .section1 .icon-img{width:11.6vw}
 }
+
+/* Shared WWW content width; hero type follows its native banner proportions. */
+.rugos-sf036c{width:var(--rugos-page-width,100vw);max-width:none}
+.rugos-sf036c .section1 .icon-box:last-child{height:auto}
+@media(min-width:769px){
+ .rugos-sf036c{--rugos-inner:min(1000px,calc(var(--rugos-page-width,100vw) - 48px))}
+ .rugos-sf036c .section1 .desc-left .txt1{width:min(74%,37.5vw)}
+ .rugos-sf036c .section3 .media-carousel__swiper,.rugos-sf036c .section5 .media-carousel__swiper{width:calc((var(--rugos-page-width,100vw) + var(--rugos-inner))/2)}
+ .rugos-sf036c .section12 .figure-img1{max-width:min(1200px,calc(var(--rugos-page-width,100vw) - 48px))}
+}
+@media(max-width:768px){
+ .rugos-sf036c .section1 .desc-left .txt1{width:57.2vw}
+}

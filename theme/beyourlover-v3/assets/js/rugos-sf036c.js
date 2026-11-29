@@ -3,7 +3,7 @@
 const root=document.querySelector('[data-rugos-sf036c]');if(!root)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const heroTitle=root.querySelector('.section1 .txt1');
-const fitHeroTitle=()=>{if(!heroTitle)return;const width=heroTitle.clientWidth;if(!width)return;heroTitle.querySelectorAll('.hero-line').forEach(line=>{line.style.transform='none';const w=line.offsetWidth;if(w)line.style.transform='scaleX('+Math.min(1,width/w)+')';});};
+const fitHeroTitle=()=>{root.style.setProperty('--rugos-page-width',document.documentElement.clientWidth+'px');if(!heroTitle)return;const width=heroTitle.clientWidth;if(!width)return;const lines=[...heroTitle.querySelectorAll('.hero-line')].filter(line=>line.offsetWidth>0);lines.forEach(line=>line.style.transform='none');const widest=Math.max(0,...lines.map(line=>line.offsetWidth));if(!widest)return;const ratio=Math.min(1.3,width/widest);lines.forEach(line=>line.style.transform='scaleX('+ratio+')');};
 fitHeroTitle();window.addEventListener('resize',fitHeroTitle,{passive:true});document.fonts?.ready.then(fitHeroTitle);
 
 root.querySelectorAll('.media-carousel').forEach(c=>{
