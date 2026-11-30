@@ -948,7 +948,7 @@
 /* R4.2-R4.3: measured reference frame and independent module geometry. */
 .rugos-sf036c .product-section .con-title{font-family:"RugosTitle",Impact,"Arial Narrow",sans-serif}
 @media(min-width:769px){
- .rugos-sf036c .section2 .video-content{margin-top:calc(var(--rugos-u)*1.25)}
+ .rugos-sf036c .section2 .video-content{margin-top:calc(var(--rugos-u)*3.75)}
  .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*11.375)}
  .rugos-sf036c .section6 .con-head-tit{justify-content:flex-start;padding-top:calc(var(--rugos-u)*8.5)}
  .rugos-sf036c .section6 .con-title{white-space:nowrap;font-size:clamp(22px,2.1vw,40px)}
