@@ -965,6 +965,7 @@
 }
 
 /* R4.6.0 landing structure: only the dedicated RUGOS product template. */
+body.byl-rugos-landing>.byl-bf2026-announcement{display:none}
 .byl-rugos-landing-main{padding:0;margin:0}
 .byl-rugos-landing-main>.rugos-sf036c{margin:0}
 .byl-rugos-landing-main .rugos-commerce-shell{padding-top:var(--byl-space-9);font-family:Poppins,sans-serif}
