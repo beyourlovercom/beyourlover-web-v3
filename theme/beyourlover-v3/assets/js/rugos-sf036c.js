@@ -2,6 +2,17 @@
 'use strict';
 const root=document.querySelector('[data-rugos-sf036c]');if(!root)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Original R2 clip: use the design's action frame before the first play.
+const previewVideo=root.querySelector('.section2 video');
+if(previewVideo){
+ const previewTime=matchMedia('(max-width: 768px)').matches?20.6:21.1;
+ let previewPending=false,started=false;
+ const showPreview=()=>{if(started||!previewVideo.paused||!Number.isFinite(previewVideo.duration)||previewVideo.duration<=previewTime)return;previewPending=true;previewVideo.currentTime=previewTime;};
+ previewVideo.addEventListener('seeked',()=>{if(previewPending){previewPending=false;previewVideo.removeAttribute('poster');}});
+ previewVideo.addEventListener('play',()=>{started=true;previewPending=false;if(Math.abs(previewVideo.currentTime-previewTime)<.8)previewVideo.currentTime=0;},{once:true});
+ if(previewVideo.readyState>=1)showPreview();else previewVideo.addEventListener('loadedmetadata',showPreview,{once:true});
+}
+
 const heroTitle=root.querySelector('.section1 .txt1');
 const fitHeroTitle=()=>{root.style.setProperty('--rugos-page-width',document.documentElement.clientWidth+'px');if(!heroTitle)return;const width=heroTitle.clientWidth;if(!width)return;const lines=[...heroTitle.querySelectorAll('.hero-line')].filter(line=>line.offsetWidth>0);lines.forEach(line=>line.style.transform='none');const widest=Math.max(0,...lines.map(line=>line.offsetWidth));if(!widest)return;const ratio=Math.min(1.3,width/widest);lines.forEach(line=>line.style.transform='scaleX('+ratio+')');};
 fitHeroTitle();window.addEventListener('resize',fitHeroTitle,{passive:true});document.fonts?.ready.then(fitHeroTitle);
