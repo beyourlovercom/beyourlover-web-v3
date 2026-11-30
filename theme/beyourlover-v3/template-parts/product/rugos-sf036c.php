@@ -22,7 +22,7 @@
 									</div>
 									<div class="icon-box">
 										<div class="icon-img">
-											<img src="https://img.beyourlover.com/2026/11/28090350/football-icon02.png" alt="8 vibrations icon"
+											<img src="https://img.beyourlover.com/2026/11/28090354/football-icon03.png" alt="8 vibrations icon"
 												loading="eager" decoding="async" width="120" height="120">
 										</div>
 										<div class="icon-text">
@@ -32,7 +32,7 @@
 									</div>
 									<div class="icon-box">
 										<div class="icon-img">
-											<img src="https://img.beyourlover.com/2026/11/28090354/football-icon03.png" alt="app control icon"
+											<img src="https://img.beyourlover.com/2026/11/28090350/football-icon02.png" alt="app control icon"
 												loading="eager" decoding="async" width="120" height="120">
 										</div>
 										<div class="icon-text">
@@ -49,7 +49,7 @@
 									srcset="https://img.beyourlover.com/2026/11/28090410/football-mobile-banner.png">
 								<img src="https://img.beyourlover.com/2026/11/28090427/football-pc-banner.jpg"
 									alt="RUGOS football-shaped massager" loading="eager" decoding="async"
-									fetchpriority="high" width="1920" height="600">
+									fetchpriority="high" width="1920" height="875">
 							</picture>
 						</div>
 					</div>
@@ -61,7 +61,7 @@
 						<div class="video-content">
 							<video width="100%" type="video/mp4"
 								poster="https://img.beyourlover.com/2026/11/28091111/football-video-cover.png"
-								src="https://img.beyourlover.com/2026/11/28090534/football-video.mp4" controls preload="metadata" muted playsinline
+								src="https://img.beyourlover.com/2026/11/28090534/football-video.mp4" controls muted playsinline
 								disablepictureinpicture controlslist="nodownload" preload="auto" class="video-player"
 								aria-label="RUGOS product video" title="RUGOS product video"></video>
 						</div>

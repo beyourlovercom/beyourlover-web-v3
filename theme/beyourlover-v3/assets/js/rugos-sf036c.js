@@ -5,7 +5,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Original R2 clip: use the design's action frame before the first play.
 const previewVideo=root.querySelector('.section2 video');
 if(previewVideo){
- const previewTime=matchMedia('(max-width: 768px)').matches?20.6:21.1;
+ const previewTime=matchMedia('(max-width: 768px)').matches?20.76:20.84;
  let previewPending=false,started=false;
  const showPreview=()=>{if(started||!previewVideo.paused||!Number.isFinite(previewVideo.duration)||previewVideo.duration<=previewTime)return;previewPending=true;previewVideo.currentTime=previewTime;};
  previewVideo.addEventListener('seeked',()=>{if(previewPending){previewPending=false;previewVideo.removeAttribute('poster');}});

@@ -842,7 +842,7 @@
 /* R4: restore section rhythm from the full-resolution desktop/mobile references. */
 @media(min-width:769px){
  .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*12.625)}
- .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*7.75)}
+ .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*6.85254)}
  .rugos-sf036c .section4{padding-bottom:calc(var(--rugos-u)*4.5)}
  .rugos-sf036c .section6{padding-bottom:calc(var(--rugos-u)*4.5)}
  .rugos-sf036c .section7{padding-bottom:calc(var(--rugos-u)*6)}
@@ -876,11 +876,11 @@
  .rugos-sf036c .section13{padding-bottom:calc(var(--rugos-u)*2)}
 }
 @media(max-width:768px){
- .rugos-sf036c .section3{--rugos-card-width:83vw}
+ .rugos-sf036c .section3{--rugos-card-width:82.683486vw}
  .rugos-sf036c .section5{--rugos-card-width:82.2vw}
  .rugos-sf036c .media-carousel .media-carousel__swiper{padding-inline:6.4vw;scroll-padding-inline:6.4vw}
- .rugos-sf036c .section3 .con-head-tit{padding-bottom:calc(var(--rugos-u)*2.55)}
- .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*3.75)}
+ .rugos-sf036c .section3 .con-head-tit{padding-bottom:6.41584vw}
+ .rugos-sf036c .section3 .media-carousel__foot{padding-bottom:9.915vw}
  .rugos-sf036c .section5 .media-carousel__foot{padding-bottom:calc(var(--rugos-u)*4)}
  .rugos-sf036c .section6 .app-img-list{width:54.5%;left:35.5%;top:49.8%}
  .rugos-sf036c .section6 .app-int-img .model-product{width:35%;right:8%;bottom:8%;transform:translate(8.5px,10px)}
@@ -893,8 +893,8 @@
 .rugos-sf036c .section1 .desc-right img{display:block;width:100%;height:auto;object-fit:contain}
 .rugos-sf036c .section1 .desc-left .txt1,
 .rugos-sf036c .section1 .desc-left .txt2,
-.rugos-sf036c .section1 .icon-txt1{font-family:"RugosTitle",Impact,"Arial Narrow",sans-serif}
-.rugos-sf036c .section1 .desc-left .txt1{font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.rugos-sf036c .section1 .icon-txt1{font-family:Poppins,sans-serif}
+.rugos-sf036c .section1 .desc-left .txt1{font-weight:700;letter-spacing:-.02em;text-wrap:balance}
 .rugos-sf036c .section1 .icon-img{flex:none}
 .rugos-sf036c .section1 .icon-box:last-child{margin-bottom:0}
 @media(min-width:769px){
@@ -920,7 +920,7 @@
 .rugos-sf036c .section1 .icon-list{position:absolute;left:0;display:flex;flex-direction:column;gap:0}
 .rugos-sf036c .section1 .icon-box{flex:none;margin:0;align-items:center}
 @media(min-width:769px){
- .rugos-sf036c .section1 .desc-left .txt1{width:74%;font-size:calc(var(--rugos-u)*6.9);line-height:.93}
+ .rugos-sf036c .section1 .desc-left .txt1{width:74%;font-size:calc(var(--rugos-u)*6.9);line-height:1}
  .rugos-sf036c .section1 .desc-left .txt2{margin:calc(var(--rugos-u)*1.4) 0 0}
  .rugos-sf036c .section1 .icon-list{top:calc(var(--rugos-u)*24.8);width:50%}
  .rugos-sf036c .section1 .icon-box{height:calc(var(--rugos-u)*8.5);align-items:flex-start}
@@ -929,7 +929,7 @@
 @media(max-width:768px){
  .rugos-sf036c .section1 .desc-left .hero-title-desktop{display:none}
  .rugos-sf036c .section1 .desc-left .hero-title-mobile{display:block}
- .rugos-sf036c .section1 .desc-left .txt1{width:59%;font-size:11.3vw;line-height:.98}
+ .rugos-sf036c .section1 .desc-left .txt1{width:59%;font-size:11.3vw;line-height:1}
  .rugos-sf036c .section1 .desc-left .txt2{margin:3.4vw 0 0}
  .rugos-sf036c .section1 .icon-list{top:65.1vw;width:70%}
  .rugos-sf036c .section1 .icon-box{height:18.25vw;align-items:flex-start}
@@ -952,16 +952,36 @@
 /* R4.2-R4.3: measured reference frame and independent module geometry. */
 .rugos-sf036c .product-section .con-title{font-family:"RugosTitle",Impact,"Arial Narrow",sans-serif}
 @media(min-width:769px){
- .rugos-sf036c .section2 .video-content{margin-top:calc(var(--rugos-u)*3.75)}
- .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*11.375)}
+ .rugos-sf036c .section2 .video-content{margin-top:calc(var(--rugos-u)*3.002)}
+ .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*8.96875)}
  .rugos-sf036c .section6 .con-head-tit{justify-content:flex-start;padding-top:calc(var(--rugos-u)*8.5)}
  .rugos-sf036c .section6 .con-title{white-space:nowrap;font-size:clamp(22px,2.1vw,40px)}
 }
 @media(max-width:768px){
- .rugos-sf036c .section2 .video-content{margin-top:2.3vw}
- .rugos-sf036c .section2{padding-bottom:calc(var(--rugos-u)*.675)}
+ .rugos-sf036c .section2 .video-content{margin-top:2.01689vw}
+ .rugos-sf036c .section2{padding-bottom:2.09073vw}
  .rugos-sf036c .section5 .media-carousel__swiper{padding-inline:2.4vw 1.4vw;scroll-padding-inline:2.4vw 1.4vw;min-height:83vw;transform:translateY(-8px)}
  .rugos-sf036c .section4 .definition-module img{transform:translateY(-2.5px)}
+}
+
+/* R4.6.0 landing structure: only the dedicated RUGOS product template. */
+.byl-rugos-landing-main{padding:0;margin:0}
+.byl-rugos-landing-main>.rugos-sf036c{margin:0}
+.byl-rugos-landing-main .rugos-commerce-shell{padding-top:var(--byl-space-9);font-family:Poppins,sans-serif}
+.rugos-sf036c :is(.section1,.section2,.section3),.rugos-sf036c :is(.section1,.section2,.section3) *,.rugos-sf036c :is(.section2,.section3) .con-title{font-family:Poppins,sans-serif}
+.rugos-sf036c .section1 .desc-left .txt1,.rugos-sf036c .section1 .desc-left .txt2,.rugos-sf036c .section1 .icon-txt1{font-family:Poppins,sans-serif;font-weight:700}
+.rugos-sf036c .section1 .desc-right{position:relative;z-index:0}
+.rugos-sf036c .section1 .desc-left{z-index:2}
+.rugos-sf036c .section3 .media-carousel__swiper .swiper-slide{aspect-ratio:503/677}
+@media(min-width:769px){
+ .rugos-sf036c .section3{--rugos-card-width:calc(var(--rugos-inner)*.503)}
+ .rugos-sf036c .section3 .con-head-tit{padding-bottom:calc(var(--rugos-u)*3.5873)}
+ .rugos-sf036c .section3 .media-carousel__swiper > .swiper-wrapper{gap:calc(var(--rugos-u)*1.75)}
+}
+@media(max-width:768px){
+ .rugos-sf036c .section3 .media-carousel__swiper{padding-inline:6.2vw;scroll-padding-inline:6.2vw}
+ .rugos-sf036c .section3 .media-carousel__swiper > .swiper-wrapper{gap:4.7vw}
+ .rugos-sf036c .section3 .media-carousel__swiper .swiper-slide{aspect-ratio:721/975}
 }
 
 /* R4.4-R4.5: reference geometry for sections 7-13 only. */
