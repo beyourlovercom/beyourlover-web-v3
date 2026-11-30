@@ -993,3 +993,19 @@
  .rugos-sf036c .section13 .con-head-tit{padding-bottom:calc(var(--rugos-u)*1.55)}
  .rugos-sf036c .section13 .rugos-product{width:98.4%}
 }
+
+/* R4.6: local visual deltas only; keep validated section flow unchanged. */
+.rugos-sf036c .section12 .txt1{transform-origin:center center}
+@media(min-width:769px){
+ .rugos-sf036c .section12 .txt1{top:23%;transform:scale(1.176,.92)}
+ .rugos-sf036c .section10 .con-title{transform:scaleX(1.28);transform-origin:left center;max-width:76%;white-space:nowrap}
+}
+@media(max-width:768px){
+ .rugos-sf036c .section6 .app-img-list{width:50.5%;top:49%}
+ .rugos-sf036c .section6 .app-img-swiper{border-radius:4.1vw}
+ .rugos-sf036c .section6 .con-head-tit{min-height:25.775vw}
+ .rugos-sf036c .section6 .con-head-tit p{width:100%}
+ .rugos-sf036c .section10 .icon-cont{left:6.4%;top:11.1%}
+ .rugos-sf036c .section10 .con-title{transform:scaleX(1.25);transform-origin:left center;white-space:nowrap}
+ .rugos-sf036c .section12 .txt1{top:36.1%;transform:scaleX(1.278)}
+}
