@@ -2,12 +2,13 @@
 /**
  * Plugin Name: Andy Staging Guard
  * Description: Fail-closed staging isolation for local.beyourlover.com only.
- * Version: 1.0.0-rc1
+ * Version: 1.0.0-rc2
  */
 defined('ABSPATH') || exit;
 final class Andy_Staging_Guard {
     const URL = 'https://local.beyourlover.com';
-    const VERSION = '1.0.0-rc1';
+    const VERSION = '1.0.0-rc2';
+    const TEST_ORDER_META = '_andy_staging_created_test_order';
     const ALLOWED = [
         'woocommerce/woocommerce.php',
         'advanced-custom-fields-pro/acf.php',
@@ -30,7 +31,20 @@ final class Andy_Staging_Guard {
             && defined('WP_CACHE') && !WP_CACHE;
     }
     public static function released() {
-        return defined('ANDY_STAGING_GUARD_RELEASED') && ANDY_STAGING_GUARD_RELEASED === true;
+        return defined('ANDY_STAGING_GUARD_RELEASED') && ANDY_STAGING_GUARD_RELEASED === true
+            && defined('ANDY_STAGING_EGRESS_VERIFIED') && ANDY_STAGING_EGRESS_VERIFIED === true
+            && defined('ANDY_STAGING_ACCESS_VERIFIED') && ANDY_STAGING_ACCESS_VERIFIED === true;
+    }
+    public static function mark_new_order($order) {
+        if (self::target() && self::configured() && self::released()
+            && $order instanceof WC_Order && !$order->get_id()) {
+            $order->update_meta_data(self::TEST_ORDER_META, self::URL);
+        }
+    }
+    public static function is_test_order($order) {
+        return $order instanceof WC_Order
+            && $order->get_meta(self::TEST_ORDER_META, true) === self::URL
+            && $order->get_payment_method() === 'andy_staging_test';
     }
     public static function log($event) {
         static $seen = [];
@@ -72,6 +86,10 @@ final class Andy_Staging_Guard {
     }
     public static function rest($result, $server, $request) {
         $route = $request->get_route();
+        // Blocks checkout is not released until its native gateway integration is verified.
+        if (preg_match('~^/wc/store/v[0-9]+/checkout(?:/|$)~', $route)) {
+            return new WP_Error('andy_staging_blocks_pending','Staging Blocks checkout is not verified.', ['status'=>403]);
+        }
         if (preg_match('~^/wc/store/v[0-9]+(?:/|$)~', $route)) return $result;
         if (preg_match('~^/(wc/v[0-9]+|wc-auth|wc-api)(?:/|$)~', $route)) {
             return new WP_Error('andy_staging_rest_blocked','Production integration API disabled.', ['status'=>403]);
@@ -107,12 +125,17 @@ final class Andy_Staging_Guard {
         echo '<p>Configuration: '.(self::configured()?'OK':'FAILED').'</p>';
         echo '<p>Web release: '.(self::released()?'Enabled':'Locked').'</p>';
         echo '<p>WordPress HTTP, wp_mail, production WooCommerce gateways, webhooks, scheduling, public REST and indexing are restricted.</p>';
-        echo '<p>Direct SDK/socket egress, R2 read-only compatibility and Checkout Blocks require independent verification.</p></div>';
+        echo '<p>Only newly created and explicitly tagged local checkout orders are eligible for simulated payment. Checkout Blocks remains locked pending integration.</p>';
+        echo '<p>Direct SDK/socket egress and R2 read-only compatibility require independent verification.</p></div>';
     }
     public static function boot() {
         if (!self::target()) return;
         if (!self::configured()) self::denied('Staging environment mismatch.');
-        if (PHP_SAPI !== 'cli' && !self::released()) self::denied();
+        // Even WP-CLI bootstrap can invoke production integrations. Keep it locked.
+        if (!self::released()) self::denied();
+        if (PHP_SAPI !== 'cli' && strtolower($_SERVER['HTTP_HOST'] ?? '') !== 'local.beyourlover.com') {
+            self::denied('Unexpected staging host.');
+        }
         add_filter('option_active_plugins',[self::class,'plugins'],PHP_INT_MAX);
         add_filter('site_option_active_sitewide_plugins','__return_empty_array',PHP_INT_MAX);
         add_filter('pre_option_blog_public','__return_zero',PHP_INT_MAX);
@@ -128,6 +151,7 @@ final class Andy_Staging_Guard {
         add_filter('action_scheduler_allow_async_request_runner','__return_false',PHP_INT_MAX);
         add_action('action_scheduler_before_execute',[self::class,'abort_scheduled_action'],PHP_INT_MIN,0);
         add_filter('woocommerce_webhook_should_deliver','__return_false',PHP_INT_MAX);
+        add_action('woocommerce_checkout_create_order',[self::class,'mark_new_order'],PHP_INT_MIN,1);
         add_filter('woocommerce_payment_gateways',[self::class,'gateway_classes'],PHP_INT_MAX);
         add_filter('woocommerce_available_payment_gateways',[self::class,'available_gateways'],PHP_INT_MAX);
         add_filter('rest_pre_dispatch',[self::class,'rest'],PHP_INT_MAX,3);
@@ -157,7 +181,7 @@ function andy_staging_guard_register_gateway() {
                     return ['result'=>'failure'];
                 }
                 $order = wc_get_order($order_id);
-                if (!$order || $order->get_payment_method() !== $this->id) return ['result'=>'failure'];
+                if (!Andy_Staging_Guard::is_test_order($order) || !$order->needs_payment()) return ['result'=>'failure'];
                 $order->payment_complete('STAGING-' . $order->get_id());
                 if (WC()->cart) WC()->cart->empty_cart();
                 return ['result'=>'success','redirect'=>$this->get_return_url($order)];
