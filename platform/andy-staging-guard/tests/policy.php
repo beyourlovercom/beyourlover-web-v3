@@ -1,7 +1,8 @@
 <?php
 // Isolated policy tests only: no WordPress boot, database, credentials or network.
 $base = sys_get_temp_dir() . '/andy-guard-test-' . bin2hex(random_bytes(8));
-$root = $base . '/local.beyourlover.com/public_html';
+$production = in_array('--production', $argv, true);
+$root = $base . ($production ? '/www.beyourlover.com/public_html' : '/local.beyourlover.com/public_html');
 mkdir($root, 0700, true);
 define('ABSPATH', $root . '/');
 define('WP_HOME', 'https://local.beyourlover.com');
@@ -48,6 +49,10 @@ class Guard_Request {
     public function get_route(){return $this->route;}
 }
 require dirname(__DIR__).'/andy-staging-guard.php';
+if ($production) {
+    if (Andy_Staging_Guard::target() || $GLOBALS['hooks']) { fwrite(STDERR,"FAIL production inertness\n"); exit(1); }
+    echo "PRODUCTION_INERT_PASS\n"; exit(0);
+}
 if ($locked) { fwrite(STDERR,"FAIL: unlocked without egress verification\n"); exit(1); }
 $n=0;
 function check($ok,$label) {
