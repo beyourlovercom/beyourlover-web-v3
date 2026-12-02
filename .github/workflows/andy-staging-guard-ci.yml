@@ -1,0 +1,30 @@
+name: Andy Staging Guard policy CI
+on:
+  pull_request:
+    paths:
+      - 'platform/andy-staging-guard/**'
+      - '.github/workflows/andy-staging-guard-ci.yml'
+  push:
+    branches: ['feat/byl-local-staging-guard-v1-*']
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: |
+          php -l platform/andy-staging-guard/andy-staging-guard.php
+          php -l platform/andy-staging-guard/tests/policy.php
+          php platform/andy-staging-guard/tests/policy.php | tee /tmp/guard-policy.log
+          grep -Fx 'ISOLATED_PASS=20' /tmp/guard-policy.log
+          php platform/andy-staging-guard/tests/policy.php --locked | tee /tmp/guard-locked.log
+          grep -Fx 'STATUS=503' /tmp/guard-locked.log
+          php platform/andy-staging-guard/tests/policy.php --production | grep -Fx 'PRODUCTION_INERT_PASS'
