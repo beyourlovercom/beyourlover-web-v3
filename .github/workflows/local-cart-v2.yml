@@ -1,0 +1,22 @@
+name: Local Cart V2 source checks
+on:
+  pull_request:
+    paths:
+      - 'platform/local-cart-v2/**'
+      - '.github/workflows/local-cart-v2.yml'
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax
+        run: |
+          php -l platform/local-cart-v2/bootstrap.php
+          php -l platform/local-cart-v2/cart-page.php
+      - name: JS syntax and mock cart regression
+        run: |
+          node --check platform/local-cart-v2/assets/cart-drawer.js
+          node platform/local-cart-v2/tests/cart-drawer.test.cjs
