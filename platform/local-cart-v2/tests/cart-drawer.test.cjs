@@ -91,7 +91,7 @@ function qtyClick(row,delta) {
 }
 async function main() {
   const {root,el,input,document,window}=fixture();
-  let server=makeCart(),failNextUpdate=true;
+  let server=makeCart(),failNextUpdate=true,failAfterCommit=false;
   const calls=[];
   const fetch=async(url,init={})=>{
     const endpoint=new URL(url).pathname.split('/').pop();
@@ -104,6 +104,7 @@ async function main() {
     }else if(method==='POST'&&endpoint==='update-item'){
       if(failNextUpdate){failNextUpdate=false;return {ok:false,headers:{get(){return null;}},json:async()=>({message:'Quantity rejected by Woo'})};}
       server=makeCart(Number(body.quantity),server.coupons.map(c=>c.code));
+      if(failAfterCommit){failAfterCommit=false;throw Error('Network interrupted after Woo commit');}
     }
     return {ok:true,headers:{get(){return null;}},json:async()=>structuredClone(server)};
   };
@@ -162,6 +163,15 @@ async function main() {
   const label=domElement(),row={dataset:{drawerKey:'line-one'},querySelector:()=>label};
   qtyClick(row,1);
   assert.equal(label.textContent,'2','quantity uses a short debounce for two rapid taps');
+  const checkout=el['[data-drawer-checkout]'];
+  assert.equal(checkout.attrs['aria-disabled'],'true','pending quantity must disable checkout');
+  assert.equal(checkout.attrs.href,undefined,'pending checkout has no navigation href');
+  let checkoutPrevented=false;
+  events['root.click']({target:{closest:s=>s==='[data-drawer-checkout]'?checkout:null},preventDefault(){checkoutPrevented=true;}});
+  assert.equal(checkoutPrevented,true,'checkout must not navigate before Woo confirms');
+  const removeBefore=calls.filter(c=>c.endpoint==='remove-item').length;
+  events['root.click']({target:{closest:s=>s==='[data-drawer-remove]'?{closest:()=>row}:null}});
+  assert.equal(calls.filter(c=>c.endpoint==='remove-item').length,removeBefore,'remove cannot conflict with pending quantity');
   await waitFor(()=>el['[data-drawer-feedback]'].textContent==='Quantity rejected by Woo',3500);
   assert.equal(server.items[0].quantity,1,'server quantity stayed unchanged on rejection');
   assert.ok(el['[data-drawer-items]'].innerHTML.includes('<span aria-live="off">1</span>'),
@@ -176,6 +186,27 @@ async function main() {
   assert.equal(el['[data-drawer-footer-total]'].textContent,'$179.97',
     'Woo order total is shown as an estimate before shipping confirmation');
   assert.ok(el['[data-drawer-totals]'].innerHTML.includes('$179.97'),'quantity subtotal still uses Woo result');
+
+  await waitFor(()=>checkout.attrs.href===window.BYLCartDrawerPreview.checkoutUrl);
+  assert.equal(checkout.attrs['aria-disabled'],undefined,'checkout restored after authoritative response');
+
+  // Woo quantity steps and applicable fee/tax lines remain authoritative.
+  server=makeCart(2, ['GOOD']);
+  server.items[0].quantity_limits.multiple_of=2;
+  server.totals.total_fees='500';server.totals.total_tax='900';
+  server.totals.total_price=String(2*5999+500+900);
+  await window.BYL_Cart_Drawer_Preview.refresh();
+  assert.match(el['[data-drawer-totals]'].innerHTML,/Fees/);
+  assert.match(el['[data-drawer-totals]'].innerHTML,/Tax/);
+  const oldGetCount=calls.filter(c=>c.method==='GET').length;
+  failAfterCommit=true;
+  qtyClick(row,1);
+  assert.equal(label.textContent,'4','Woo step of two is respected');
+  await waitFor(()=>el['[data-drawer-feedback]'].textContent==='Network interrupted after Woo commit',3500);
+  assert.equal(server.items[0].quantity,4,'Woo accepted mutation before network error');
+  assert.ok(calls.filter(c=>c.method==='GET').length>oldGetCount,'ambiguous mutation requires fresh GET');
+  assert.match(el['[data-drawer-items]'].innerHTML,/<span aria-live="off">4<\/span>/);
+  await waitFor(()=>checkout.attrs.href===window.BYL_Cart_Drawer_Preview.checkoutUrl);
 
   // Escape works globally, including after focus vanishes during a rerender.
   events['document.keydown']({key:'Escape',preventDefault(){}});
