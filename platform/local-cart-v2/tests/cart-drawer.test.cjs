@@ -206,7 +206,7 @@ async function main() {
   assert.equal(server.items[0].quantity,4,'Woo accepted mutation before network error');
   assert.ok(calls.filter(c=>c.method==='GET').length>oldGetCount,'ambiguous mutation requires fresh GET');
   assert.match(el['[data-drawer-items]'].innerHTML,/<span aria-live="off">4<\/span>/);
-  await waitFor(()=>checkout.attrs.href===window.BYL_Cart_Drawer_Preview.checkoutUrl);
+  await waitFor(()=>checkout.attrs.href===window.BYLCartDrawerPreview.checkoutUrl);
 
   // Escape works globally, including after focus vanishes during a rerender.
   events['document.keydown']({key:'Escape',preventDefault(){}});
