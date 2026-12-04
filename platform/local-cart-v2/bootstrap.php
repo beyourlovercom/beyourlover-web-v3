@@ -59,7 +59,7 @@ function byl_local_cart_v2_project(array $cart): ?array {
     }
     return [
         'items'=>$items,
-        'totals'=>$keys($cart['totals'], ['currency_code','currency_minor_unit','total_items','total_discount','total_shipping','total_price']),
+        'totals'=>$keys($cart['totals'], ['currency_code','currency_minor_unit','total_items','total_discount','total_shipping','total_fees','total_tax','total_price']),
         'coupons'=>array_values(array_map(static fn($x) => is_array($x) ? $keys($x,['code']) : [], (array)($cart['coupons'] ?? []))),
         'shipping_rates'=>$packs,
         'has_calculated_shipping'=>($cart['has_calculated_shipping'] ?? false) === true,
@@ -69,6 +69,11 @@ function byl_local_cart_v2_project(array $cart): ?array {
 
 add_action('wp', static function (): void {
     if (!byl_local_cart_v2_runtime_enabled()) return;
+    // This Local-only adapter embeds session recommendations and REST nonces.
+    // Do not share rendered HTML; upstream cache bypass still requires real UAT.
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+    nocache_headers();
+    header('Cache-Control: private, no-store, max-age=0', true);
     // The existing parent option controls its header cart link and old drawer.
     // Change only this request, not global theme settings.
     add_filter('theme_mod_shoptimizer_layout_woocommerce_enable_sidebar_cart', '__return_false', PHP_INT_MAX);
