@@ -49,6 +49,19 @@
   let lastFocus = null;
   const pendingQuantity = new Map();
   let mutationQueue = Promise.resolve();
+  let queued = 0, authoritative = false;
+  const unsettled = () => loading || queued > 0 || pendingQuantity.size > 0;
+  function syncCheckout() {
+    if (!elements.checkout) return;
+    if (unsettled() || !authoritative) {
+      elements.checkout.removeAttribute('href');
+      elements.checkout.setAttribute('aria-disabled','true');
+    } else {
+      elements.checkout.setAttribute('href',String(config.checkoutUrl));
+      elements.checkout.removeAttribute('aria-disabled');
+    }
+  }
+  syncCheckout();
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -127,7 +140,8 @@
     const soldOut = item.quantity_limits?.editable === false;
     const key = escape(item.key);
     const max = Number(item.quantity_limits?.maximum);
-    const min = Number(item.quantity_limits?.minimum);
+    const min = Number(item.quantity_limits?.minimum ?? 1);
+    const step = Math.max(1, Number(item.quantity_limits?.multiple_of) || 1);
     const lineTotal = item.totals?.line_total ?? item.prices?.price;
     const sale = Number(item.prices?.regular_price) > Number(item.prices?.price);
     return '<article class="byl-drawer__item" data-drawer-key="' + key + '">' +
@@ -136,8 +150,8 @@
       escape(safeHref(item.permalink || config.cartUrl)) + '">' + escape(item.name) + '</a>' +
       (soldOut ? '<span class="byl-drawer__qty-locked">' + quantity + '</span>' :
        '<div class="byl-drawer__quantity" role="group" aria-label="Quantity for ' + escape(item.name) + '">' +
-       '<button type="button" data-drawer-qty="-1" aria-label="Decrease quantity"'+(Number.isFinite(min) && quantity<=min?' disabled':'')+'>−</button>' +
-       '<span aria-live="off">' + quantity + '</span><button type="button" data-drawer-qty="1" aria-label="Increase quantity"'+(Number.isFinite(max) && max>0 && quantity>=max?' disabled':'')+'>+</button></div>') +
+       '<button type="button" data-drawer-qty="-1" aria-label="Decrease quantity"'+(Number.isFinite(min) && quantity-step<min?' disabled':'')+'>−</button>' +
+       '<span aria-live="off">' + quantity + '</span><button type="button" data-drawer-qty="1" aria-label="Increase quantity"'+(Number.isFinite(max) && max>0 && quantity+step>max?' disabled':'')+'>+</button></div>') +
       '</div><div class="byl-drawer__variant">' + escape((item.variation || []).map(v=>v.value).filter(Boolean).join(' / ') || '') + '</div>' +
       '<p class="byl-drawer__item-price ' + (sale?'is-sale':'')+'">' + money(lineTotal, cart) + '</p>' +
       '<div class="byl-drawer__item-actions"><button type="button" data-drawer-remove>Remove</button></div>' +
@@ -198,6 +212,8 @@
 
   function render(cart) {
     state = cart;
+    authoritative = true;
+    syncCheckout();
     const items = Array.isArray(cart.items) ? cart.items : [];
     const count = items.reduce((n,item)=>n+(Number(item.quantity)||0),0);
     elements.count.textContent = count ? '('+count+')' : '';
@@ -252,7 +268,11 @@
         cart.totals?.total_price !== undefined && cart.totals?.total_price !== '';
       const shippingLabel = calculated ? 'Shipping' : 'Shipping (estimated)';
       const totalLabel = calculated ? 'Order total' : 'Order total (estimated)';
+      const fees = Number(cart.totals?.total_fees || 0);
+      const tax = Number(cart.totals?.total_tax || 0);
       elements.totals.innerHTML = chargesNotice + subtotal +
+        (Number.isFinite(fees) && fees !== 0 ? line('Fees',fees,cart) : '') +
+        (Number.isFinite(tax) && tax !== 0 ? line('Tax',tax,cart) : '') +
         (hasShippingValue ? line(shippingLabel,cart.totals.total_shipping,cart) :
           lineLabel(shippingLabel,'Calculated at checkout')) +
         (hasTotalValue ? line(totalLabel,cart.totals.total_price,cart,'is-total') :
@@ -277,6 +297,7 @@
   async function request(endpoint, data=null) {
     if (loading) return null; // In-flight or skipped actions are not accepted Woo mutations.
     loading = true;
+    syncCheckout();
     elements.panel.setAttribute('aria-busy','true');
     setFeedback(data ? 'Updating your cart…' : 'Loading cart…');
     try {
@@ -305,21 +326,48 @@
       }
       return result;
     }catch(error){
-      // A failed Woo mutation must not leave optimistic quantity text onscreen.
-      // The previously accepted Woo response remains our only displayed truth.
+      // A rejected or interrupted POST may already have reached Woo. Never
+      // unlock Checkout based only on the previous optimistic snapshot.
       if (state) render(state);
-      else { elements.empty.hidden = true; const recovery=$('[data-byl-cart-fallback]'); if(recovery) recovery.hidden=false; }
-      setFeedback(error.message || 'Could not update your cart. Please try again.',true);
+      authoritative = false;
+      if (data) {
+        try {
+          const headers={'Accept':'application/json'};
+          if (config.restNonce) headers['X-WP-Nonce']=String(config.restNonce);
+          const fresh=await fetch(String(config.cartApi).replace(/\/$/,''),{
+            method:'GET',credentials:'same-origin',cache:'no-store',headers
+          });
+          if(fresh.headers.get('Nonce')) nonce=fresh.headers.get('Nonce');
+          const confirmed=await fresh.json();
+          if (!fresh.ok || !Array.isArray(confirmed?.items)) throw Error('Cart reconciliation failed.');
+          render(confirmed);
+          if(window.jQuery) window.jQuery(document.body).trigger('wc_fragment_refresh');
+        } catch (_) { authoritative=false; }
+      }
+      if (!authoritative) {
+        if(!state) elements.empty.hidden=true;
+        const recovery=$('[data-byl-cart-fallback]');
+        if(recovery) recovery.hidden=false;
+      }
+      syncCheckout();
+      setFeedback((error.message || 'Could not update your cart. Please try again.') +
+        (!authoritative ? ' Refresh or use the standard cart before checkout.' : ''),true);
       throw error;
     } finally {
       loading=false;
       elements.panel.removeAttribute('aria-busy');
+      syncCheckout();
     }
   }
   const update = (endpoint,data) => {
     // Preserve the success/failure result for callers (especially coupon UI).
     // Keep the serial queue alive after an API error so a retry can proceed.
-    const operation = mutationQueue.then(()=>request(endpoint,data));
+    queued++;
+    syncCheckout();
+    const operation = mutationQueue.then(()=>request(endpoint,data)).finally(()=>{
+      queued--;
+      syncCheckout();
+    });
     mutationQueue = operation.catch(()=>{});
     return operation.then(result=>Boolean(result && Array.isArray(result.items)),()=>false);
   };
@@ -335,6 +383,7 @@
   }
   function close() {
     if(root.hidden) return;
+    if(direct && unsettled()){setFeedback('Please wait for your cart update to finish.');return;}
     if(direct){window.location.assign(config.shopUrl || config.nativeCartUrl || config.cartUrl);return;}
     root.hidden=true;
     document.documentElement.classList.remove('byl-drawer-open');
@@ -366,9 +415,14 @@
   });
   root.addEventListener('click',event=>{
     if (event.target.closest('[data-drawer-close]')) {close();return;}
-    // Network updates are serialized. Never accept an event based on the
-    // previous Woo cart snapshot while an update is still in flight.
-    if (loading) return;
+    const checkout=event.target.closest('[data-drawer-checkout]');
+    if(checkout && (unsettled() || !authoritative)){
+      event.preventDefault();setFeedback('Confirming your cart. Please retry Checkout when ready.');return;
+    }
+    // Permit coalesced quantity taps, but not conflicting actions while a
+    // quantity timer, queued mutation, or recovery is outstanding.
+    const quantityAction=event.target.closest('[data-drawer-qty]');
+    if (loading || queued > 0 || (!quantityAction && pendingQuantity.size > 0)) return;
     const remove=event.target.closest('[data-drawer-remove]');
     if(remove && state){
       const row=remove.closest('[data-drawer-key]');
@@ -381,8 +435,10 @@
       const item=state.items?.find(it=>it.key===row?.dataset.drawerKey);
       if(!item) return;
       const previous = pendingQuantity.get(item.key);
-      const next = Number(previous?.quantity ?? item.quantity) + Number(change.dataset.drawerQty);
       const limits=item.quantity_limits || {};
+      if (limits.editable === false || (pendingQuantity.size > 0 && !previous)) return;
+      const step=Math.max(1,Number(limits.multiple_of)||1);
+      const next = Number(previous?.quantity ?? item.quantity) + Number(change.dataset.drawerQty)*step;
       if (next < Number(limits.minimum ?? 1) ||
           (Number(limits.maximum)>0 && next>Number(limits.maximum))) return;
       // Coalesce quick taps independently for each Woo cart-line key.
@@ -392,6 +448,7 @@
         update('update-item',{key:item.key,quantity:next});
       },300);
       pendingQuantity.set(item.key,{timer,quantity:next});
+      syncCheckout();
       const visual=row?.querySelector('.byl-drawer__quantity span');
       if(visual) visual.textContent=String(next);
       return;
@@ -403,7 +460,7 @@
   });
   elements.couponForm.addEventListener('submit',event=>{
     event.preventDefault();
-    if (loading) return;
+    if (unsettled()) return;
     const field=elements.couponForm.querySelector('input[name="coupon_code"]');
     const code=(field?.value||'').trim();
     if(!code) {setFeedback('Enter a coupon code first.',true);return;}
