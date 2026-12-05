@@ -16,6 +16,7 @@ jobs:
         run: |
           php -l platform/local-cart-v2/bootstrap.php
           php -l platform/local-cart-v2/cart-page.php
+          php platform/local-cart-v2/tests/project.test.php
       - name: JS syntax and mock cart regression
         run: |
           node --check platform/local-cart-v2/assets/cart-drawer.js
