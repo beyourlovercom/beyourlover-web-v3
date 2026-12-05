@@ -295,6 +295,67 @@ async function main() {
   vm.runInContext(source,vm.createContext({window:failedTemplate.window,document:failedTemplate.document,fetch,URL,Intl,Math,Number,String,Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console}));
   assert.equal(failedTemplate.root.hidden,true,'native template fallback cannot auto-open an invalid direct route');
 
+  // Cached ordinary pages contain no personalized markup or nonce. The
+  // on-demand response must be private, same-origin and Woo-authoritative.
+  function lazyFixture() {
+    const f=fixture('https://dev.example.invalid/product/');
+    const privateConfig={...f.window.BYLCartDrawerPreview,directPage:false,
+      initialCart:makeCart(2),restNonce:'fresh-private-rest-nonce'};
+    f.window.BYLCartDrawerPreview={lazyDrawer:'1',cartUrl:privateConfig.cartUrl,
+      fragmentUrl:privateConfig.cartUrl+'?byl_cart_drawer_fragment=1'};
+    let mounted=false;
+    f.root.matches=s=>s==='[data-byl-cart-drawer]';
+    f.document.querySelector=s=>s==='[data-byl-cart-drawer]'&&mounted?f.root:null;
+    f.document.createElement=tag=>{
+      assert.equal(tag,'template');
+      return {innerHTML:'',content:{firstElementChild:f.root,childElementCount:1}};
+    };
+    f.document.body={appendChild(root){assert.equal(root,f.root);mounted=true;}};
+    const navigations=[];
+    f.window.location.assign=url=>navigations.push(url);
+    return {...f,privateConfig,navigations};
+  }
+  const lazy=lazyFixture(),lazyCalls=[];
+  const fragmentFetch=async(url,init)=>{
+    lazyCalls.push({url,init});
+    assert.equal(new URL(url).pathname,'/cart/');
+    assert.equal(init.credentials,'same-origin');
+    assert.equal(init.cache,'no-store');
+    assert.equal(init.headers['X-BYL-Cart-Fragment'],'1');
+    return {ok:true,redirected:false,headers:{get(k){return k==='Content-Type'?'application/json':k==='Cache-Control'?'private, no-store, max-age=0':null;}},
+      json:async()=>({html:'<div data-byl-cart-drawer></div>',config:lazy.privateConfig})};
+  };
+  const lazyContext=vm.createContext({window:lazy.window,document:lazy.document,fetch:fragmentFetch,URL,Intl,Math,Number,String,Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console});
+  vm.runInContext(source,lazyContext);
+  assert.equal(lazyCalls.length,0,'cacheable page never prefetches session data');
+  assert.equal(lazy.window.BYL_Cart_Drawer_Preview,undefined);
+  const clickLazy=()=>events['document.click']({target:{closest:s=>s==='a[href]'?headerLink:null},preventDefault(){}});
+  clickLazy();clickLazy();
+  await waitFor(()=>lazy.window.BYL_Cart_Drawer_Preview&&lazy.root.hidden===false);
+  assert.equal(lazyCalls.length,1,'rapid open uses one private fragment request, no initial Store API duplicate');
+  assert.equal(lazy.el['[data-drawer-footer-total]'].textContent,'$119.98');
+  assert.equal(lazy.navigations.length,0);
+  assert.equal(lazy.window.BYLCartDrawerPreview.nonce,undefined,'public config not replaced by private data');
+  // Refuse a response that has lost the no-store protection.
+  const badLazy=lazyFixture();
+  vm.runInContext(source,vm.createContext({window:badLazy.window,document:badLazy.document,
+    fetch:async()=>({ok:true,redirected:false,headers:{get(k){return k==='Content-Type'?'application/json':'public, max-age=60';}},
+    json:async()=>({html:'<div data-byl-cart-drawer></div>',config:badLazy.privateConfig})}),
+    URL,Intl,Math,Number,String,Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console}));
+  clickLazy();
+  await waitFor(()=>badLazy.navigations.length===1);
+  assert.equal(badLazy.navigations[0],badLazy.privateConfig.cartUrl);
+  assert.equal(badLazy.window.BYL_Cart_Drawer_Preview,undefined);
+  // Empty authoritative Cart renders the empty view rather than a checkout CTA.
+  const empty=fixture('https://dev.example.invalid/cart/');
+  empty.window.BYLCartDrawerPreview.directPage='1';
+  empty.window.BYLCartDrawerPreview.initialCart=makeCart(0);
+  const beforeEmpty=calls.length;
+  vm.runInContext(source,vm.createContext({window:empty.window,document:empty.document,fetch,URL,Intl,Math,Number,String,Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console}));
+  assert.equal(empty.el['[data-drawer-empty]'].hidden,false);
+  assert.equal(empty.el['[data-drawer-footer]'].hidden,true);
+  assert.equal(calls.length,beforeEmpty,'empty snapshot remains authoritative without duplicate request');
+
   // Explicitly active Free Gift remains a hard stop, not a way to launch gifts.
   const forbidden=fixture();
   forbidden.window.BYLCartDrawerPreview.giftEnabled=true;
