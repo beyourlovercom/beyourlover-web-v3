@@ -1,7 +1,97 @@
 (() => {
   'use strict';
-  const root = document.querySelector('[data-byl-cart-drawer]');
-  const config = window.BYLCartDrawerPreview;
+  const publicConfig = window.BYLCartDrawerPreview;
+  const canonicalPath = path => path.replace(/\/+$/, '') || '/';
+  const ordinaryClick = ev => !ev.defaultPrevented &&
+    !(typeof ev.button === 'number' && ev.button !== 0) &&
+    !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey;
+  function cartLink(ev, cartUrl) {
+    if (!ordinaryClick(ev)) return null;
+    const link = ev.target?.closest?.('a[href]');
+    if (!link || link.hasAttribute?.('download') ||
+        (link.target && link.target !== '_self')) return null;
+    try {
+      const uri = new URL(link.href, window.location.href);
+      const cart = new URL(cartUrl, window.location.href);
+      if (cart.origin !== new URL(window.location.href).origin || uri.origin !== cart.origin ||
+          uri.search || uri.hash) return null;
+      return canonicalPath(uri.pathname) === canonicalPath(cart.pathname) ? link : null;
+    } catch (_) { return null; }
+  }
+
+  // Cacheable pages carry only public URLs. Obtain the session-specific
+  // Drawer and Woo nonces from the normal uncached Cart route on demand.
+  // Never prefetch or store a personalized response in persistent storage.
+  if ([true,1,'1'].includes(publicConfig?.lazyDrawer)) {
+    let pending = null, cartChanged = false;
+    const fallback = () => window.location.assign(publicConfig.cartUrl);
+    const launch = () => {
+      if (window.BYL_Cart_Drawer_Preview) return;
+      if (pending) return pending;
+      const intent = window.performance?.now?.() || 0;
+      const originalFocus = document.activeElement;
+      cartChanged = false;
+      pending = (async () => {
+        let timer = null;
+        try {
+          const cart = new URL(publicConfig.cartUrl, window.location.href);
+          const fragment = new URL(publicConfig.fragmentUrl, window.location.href);
+          const here = new URL(window.location.href);
+          if (cart.origin !== here.origin || fragment.origin !== here.origin ||
+              canonicalPath(cart.pathname) !== canonicalPath(fragment.pathname) ||
+              fragment.searchParams.get('byl_cart_drawer_fragment') !== '1' ||
+              fragment.hash || cart.search || cart.hash) throw Error('Invalid Cart route');
+          const abort = window.AbortController ? new window.AbortController() : null;
+          if (abort) timer = window.setTimeout(()=>abort.abort(),8000);
+          const response = await fetch(fragment.href,{
+            method:'GET', credentials:'same-origin', cache:'no-store',
+            headers:{Accept:'application/json','X-BYL-Cart-Fragment':'1'},
+            ...(abort ? {signal:abort.signal} : {})
+          });
+          if (!response.ok || response.redirected ||
+              !/application\/json/i.test(response.headers.get('Content-Type') || '') ||
+              !/\bno-store\b/i.test(response.headers.get('Cache-Control') || '')) throw Error('Cart fragment unavailable');
+          const payload = await response.json();
+          const config = payload?.config;
+          if (!config || typeof payload.html !== 'string' ||
+              ![false,'',0,'0'].includes(config.giftEnabled) ||
+              ![false,'',0,'0'].includes(config.directPage) ||
+              config.cartUrl !== publicConfig.cartUrl ||
+              typeof config.nonce !== 'string' || !config.nonce ||
+              typeof config.restNonce !== 'string' || !config.restNonce ||
+              new URL(config.cartApi,here.href).origin !== here.origin ||
+              new URL(config.checkoutUrl,here.href).origin !== here.origin) throw Error('Invalid Cart fragment');
+          const template = document.createElement('template');
+          template.innerHTML = payload.html.trim();
+          const root = template.content.firstElementChild;
+          if (!root || !root.matches('[data-byl-cart-drawer]') ||
+              template.content.childElementCount !== 1 || root.querySelector('script') ||
+              document.querySelector('[data-byl-cart-drawer]')) throw Error('Invalid Cart markup');
+          if (cartChanged) config.initialCart = null;
+          document.body.appendChild(root);
+          const controller = initialize(root,config,true,intent,originalFocus);
+          if (!controller) {root.remove();throw Error('Cart initialization failed');}
+          controller.open();
+        } catch (_) { fallback(); }
+        finally { if (timer !== null) window.clearTimeout(timer); pending = null; }
+      })();
+      return pending;
+    };
+    document.addEventListener('click',ev=>{
+      if (window.BYL_Cart_Drawer_Preview || !cartLink(ev,publicConfig.cartUrl)) return;
+      ev.preventDefault();
+      launch();
+    });
+    if(window.jQuery) window.jQuery(document.body).on('added_to_cart.bylCartLazy',()=>{
+      if (window.BYL_Cart_Drawer_Preview) return;
+      if (pending) cartChanged=true;
+      else launch();
+    });
+    return;
+  }
+  initialize(document.querySelector('[data-byl-cart-drawer]'),publicConfig,false);
+
+  function initialize(root,config,fragmentSeed=false,intentStart=null,initialFocus=null) {
   // WordPress wp_localize_script serializes PHP false as an empty string.
   // Keep the no-gift guard strict: only explicit off representations enable
   // this preview; true/1/missing flags must never activate unapproved gifts.
@@ -31,7 +121,7 @@
 
   let state = null, nonce = String(config.nonce || ''), loading = false;
   const direct = [true,1,'1'].includes(config.directPage);
-  let initial = direct && Array.isArray(config.initialCart?.items) ? config.initialCart : null;
+  let initial = (direct || fragmentSeed) && Array.isArray(config.initialCart?.items) ? config.initialCart : null;
   let openedAt = 0, readyMeasured = false;
   const perf = window.performance;
   function markUsable() {
@@ -373,8 +463,9 @@
   };
   function open() {
     if(!root.hidden) return;
-    lastFocus = document.activeElement;
-    openedAt=perf?.now?.() || 0; readyMeasured=false;
+    lastFocus = initialFocus || document.activeElement;
+    initialFocus=null;
+    openedAt=intentStart ?? (perf?.now?.() || 0); intentStart=null; readyMeasured=false;
     root.hidden=false;
     document.documentElement.classList.add('byl-drawer-open');
     elements.panel.focus();
@@ -393,23 +484,8 @@
   // Match only a plain same-origin Woo cart URL. Never swallow add-to-cart,
   // remove-item, coupon, checkout, modified-click or external navigation.
   const cartPageUrl = new URL(String(config.cartUrl), window.location.href);
-  const canonicalPath = path => path.replace(/\/+$/, '') || '/';
-  const isPlainCartLink = link => {
-    try {
-      const uri = new URL(link.href, window.location.href);
-      return uri.origin === cartPageUrl.origin &&
-        canonicalPath(uri.pathname) === canonicalPath(cartPageUrl.pathname) &&
-        !uri.search && !uri.hash;
-    } catch (_) { return false; }
-  };
   document.addEventListener('click',ev=>{
-    if (ev.defaultPrevented || (typeof ev.button === 'number' && ev.button !== 0) ||
-        ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-    const link = ev.target?.closest?.('a[href]');
-    if (!link || link.hasAttribute?.('download') ||
-        (link.target && link.target !== '_self')) return;
-    if (!link.matches('a.byl-shell-cart, a.byl-focus-cart-icon, a[data-byl-drawer-open]') &&
-        !isPlainCartLink(link)) return;
+    if (!cartLink(ev,config.cartUrl)) return;
     ev.preventDefault();
     open();
   });
@@ -499,5 +575,7 @@
         !locationUrl.searchParams.has('remove_item') &&
         !locationUrl.searchParams.has('undo_item'))) {
     open();
+  }
+  return window.BYL_Cart_Drawer_Preview;
   }
 })();
