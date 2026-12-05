@@ -43,3 +43,9 @@ foreach ([['www.beyourlover.com','staging'],['local.beyourlover.com','production
     check(byl_cart_v2_activation_option($host,$env)===null,'Unknown or mismatched environment must stay disabled');
 }
 echo "PASS explicit Local/WWW activation targets; unrelated hosts and environment mismatches excluded\n";
+
+function add_query_arg($key,$value,$url) { return $url . '?' . rawurlencode($key) . '=' . rawurlencode($value); }
+$public = byl_cart_v2_public_config('https://example.invalid/cart/');
+check(array_keys($public)===['lazyDrawer','cartUrl','fragmentUrl'],'Public pages contain no private cart fields or nonces');
+check($public['fragmentUrl']==='https://example.invalid/cart/?byl_cart_drawer_fragment=1','Fragment is bound to the existing Cart route');
+echo "PASS public launcher has no personalized data or nonce\n";
