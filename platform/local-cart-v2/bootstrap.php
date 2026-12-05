@@ -33,7 +33,14 @@ function byl_local_cart_v2_is_direct(): bool {
 /** Project only fields needed by the existing V2 UI. No raw address, customer
  * record, cart token, session cookie, arbitrary extensions or provider data. */
 function byl_local_cart_v2_project(array $cart): ?array {
-    if (!isset($cart['items'], $cart['totals']) || !is_array($cart['items']) || !is_array($cart['totals'])) return null;
+    // Woo's in-process Store API schema emits stdClass totals; JSON clients
+    // receive the same fields as an object. Normalize only that known shape.
+    if (!isset($cart['items'], $cart['totals']) || !is_array($cart['items'])) return null;
+    if ($cart['totals'] instanceof stdClass) $cart['totals'] = get_object_vars($cart['totals']);
+    if (!is_array($cart['totals'])) return null;
+    foreach (['currency_code','currency_minor_unit','total_items','total_discount','total_shipping','total_price'] as $required) {
+        if (!isset($cart['totals'][$required]) || !is_scalar($cart['totals'][$required])) return null;
+    }
     $keys = static fn(array $data, array $names): array => array_intersect_key($data, array_flip($names));
     $items = [];
     foreach ($cart['items'] as $item) {
