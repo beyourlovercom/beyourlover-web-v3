@@ -3,17 +3,23 @@ declare(strict_types=1);
 if (!defined('ABSPATH')) { exit; }
 
 /**
- * Local Cart V2 adapter for the existing Shoptimizer child theme.
+ * Permanent BYL Cart V2 module for the existing Shoptimizer child theme.
  * Upstream: main eb9f945f4b2b64c2de2e99c9085851512c7db749.
- * Off by default; never activated on WWW, old Dev or Checkout.
+ * Off by default; production has its own explicit release switch.
+ * Old Dev, unrelated sites, and Checkout remain excluded.
  * Native Woo Store API remains the only cart mutation/totals authority.
  */
+/** Select an explicit, site-local activation option; never inherit Local activation on WWW. */
+function byl_cart_v2_activation_option(string $host, string $environment): ?string {
+    if ($host === 'local.beyourlover.com' && $environment === 'staging') return 'byl_local_cart_v2_enabled';
+    if ($host === 'www.beyourlover.com' && $environment === 'production') return 'byl_cart_v2_www_enabled';
+    return null;
+}
 function byl_local_cart_v2_runtime_enabled(): bool {
     if (!function_exists('WC') || !WC() || is_admin()) return false;
-    if (wp_parse_url(home_url('/'), PHP_URL_HOST) !== 'local.beyourlover.com'
-        || wp_get_environment_type() !== 'staging'
-        || get_stylesheet() !== 'shoptimizer-child-theme'
-        || get_option('byl_local_cart_v2_enabled', 'no') !== 'yes') return false;
+    $option = byl_cart_v2_activation_option((string) wp_parse_url(home_url('/'), PHP_URL_HOST), wp_get_environment_type());
+    if ($option === null || get_stylesheet() !== 'shoptimizer-child-theme'
+        || get_option($option, 'no') !== 'yes') return false;
     if (function_exists('is_checkout') && is_checkout()) return false;
     if (isset($_GET['byl_native_cart'])) return false;
     foreach (['add-to-cart','remove_item','undo_item','wc-ajax','rest_route'] as $key) {
@@ -76,7 +82,7 @@ function byl_local_cart_v2_project(array $cart): ?array {
 
 add_action('wp', static function (): void {
     if (!byl_local_cart_v2_runtime_enabled()) return;
-    // This Local-only adapter embeds session recommendations and REST nonces.
+    // This adapter embeds session recommendations and REST nonces.
     // Do not share rendered HTML; upstream cache bypass still requires real UAT.
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     nocache_headers();
@@ -122,7 +128,8 @@ add_filter('template_include', static function (string $template): string {
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     nocache_headers();
     header('Cache-Control: private, no-store, max-age=0', true);
-    if (current_user_can('manage_options') && !headers_sent()) {
+    if (wp_parse_url(home_url('/'), PHP_URL_HOST) === 'local.beyourlover.com'
+        && wp_get_environment_type() === 'staging' && current_user_can('manage_options') && !headers_sent()) {
         $timing_request = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? $timing_start);
         header(sprintf('Server-Timing: byl-wp;dur=%.2F, byl-bundle;dur=%.2F, byl-seed;dur=%.2F',
             max(0, ($timing_start - $timing_request) * 1000),
