@@ -94,6 +94,8 @@ add_filter('template_include', static function (string $template): string {
     // cached Woo block/shortcode conditional to select the page template.
     $cart_page_id = (int) wc_get_page_id('cart');
     if ($cart_page_id <= 0 || !is_page($cart_page_id)) return $template;
+    // Local authenticated administrator diagnostics only; no session data in headers.
+    $timing_start = microtime(true);
     // Preserve the known existing child-theme bundle rule from woocommerce_before_cart.
     // Do not call the old entire cart shortcode or duplicate its presentation.
     $notices = '';
@@ -106,6 +108,7 @@ add_filter('template_include', static function (string $template): string {
     // client performs one genuine Store API GET and keeps Checkout disabled
     // until Woo confirms the cart. The explicit native fallback stays available.
     $seed = null;
+    $timing_seed_start = microtime(true);
     try {
         $response = rest_do_request(new WP_REST_Request('GET','/wc/store/v1/cart'));
         if (!is_wp_error($response) && $response->get_status() === 200) {
@@ -119,6 +122,13 @@ add_filter('template_include', static function (string $template): string {
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     nocache_headers();
     header('Cache-Control: private, no-store, max-age=0', true);
+    if (current_user_can('manage_options') && !headers_sent()) {
+        $timing_request = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? $timing_start);
+        header(sprintf('Server-Timing: byl-wp;dur=%.2F, byl-bundle;dur=%.2F, byl-seed;dur=%.2F',
+            max(0, ($timing_start - $timing_request) * 1000),
+            max(0, ($timing_seed_start - $timing_start) * 1000),
+            max(0, (microtime(true) - $timing_seed_start) * 1000)), false);
+    }
     $GLOBALS['byl_local_cart_v2_direct'] = true;
     $GLOBALS['byl_local_cart_v2_seed'] = $seed;
     $GLOBALS['byl_local_cart_v2_notices'] = $notices;
