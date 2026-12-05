@@ -35,6 +35,16 @@ function byl_local_cart_v2_preview_enabled(): bool {
 function byl_local_cart_v2_is_direct(): bool {
     return !empty($GLOBALS['byl_local_cart_v2_direct']);
 }
+function byl_cart_v2_is_cart_route(): bool {
+    if (!function_exists('wc_get_page_id')) return false;
+    $id = (int) wc_get_page_id('cart');
+    return $id > 0 && is_page($id);
+}
+/** Public page configuration contains no per-session data or REST nonces. */
+function byl_cart_v2_public_config(string $cart_url): array {
+    return ['lazyDrawer'=>true,'cartUrl'=>$cart_url,
+        'fragmentUrl'=>add_query_arg('byl_cart_drawer_fragment','1',$cart_url)];
+}
 
 /** Project only fields needed by the existing V2 UI. No raw address, customer
  * record, cart token, session cookie, arbitrary extensions or provider data. */
@@ -82,11 +92,13 @@ function byl_local_cart_v2_project(array $cart): ?array {
 
 add_action('wp', static function (): void {
     if (!byl_local_cart_v2_runtime_enabled()) return;
-    // This adapter embeds session recommendations and REST nonces.
-    // Do not share rendered HTML; upstream cache bypass still requires real UAT.
-    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
-    nocache_headers();
-    header('Cache-Control: private, no-store, max-age=0', true);
+    // Only the actual Cart route is personalized. Ordinary pages now carry
+    // a public launcher and no Cart session markup or nonces.
+    if (byl_cart_v2_is_cart_route()) {
+        if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+        nocache_headers();
+        header('Cache-Control: private, no-store, max-age=0', true);
+    }
     // The existing parent option controls its header cart link and old drawer.
     // Change only this request, not global theme settings.
     add_filter('theme_mod_shoptimizer_layout_woocommerce_enable_sidebar_cart', '__return_false', PHP_INT_MAX);
@@ -98,8 +110,11 @@ add_filter('template_include', static function (string $template): string {
     if (!byl_local_cart_v2_runtime_enabled() || !function_exists('wc_get_page_id')) return $template;
     // The configured Cart page is the sole direct route. Do not rely on a
     // cached Woo block/shortcode conditional to select the page template.
-    $cart_page_id = (int) wc_get_page_id('cart');
-    if ($cart_page_id <= 0 || !is_page($cart_page_id)) return $template;
+    if (!byl_cart_v2_is_cart_route()) return $template;
+    $fragment = isset($_GET['byl_cart_drawer_fragment'])
+        && $_GET['byl_cart_drawer_fragment'] === '1'
+        && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+        && ($_SERVER['HTTP_X_BYL_CART_FRAGMENT'] ?? '') === '1';
     // Local authenticated administrator diagnostics only; no session data in headers.
     $timing_start = microtime(true);
     // Preserve the known existing child-theme bundle rule from woocommerce_before_cart.
@@ -136,24 +151,30 @@ add_filter('template_include', static function (string $template): string {
             max(0, ($timing_seed_start - $timing_start) * 1000),
             max(0, (microtime(true) - $timing_seed_start) * 1000)), false);
     }
-    $GLOBALS['byl_local_cart_v2_direct'] = true;
     $GLOBALS['byl_local_cart_v2_seed'] = $seed;
     $GLOBALS['byl_local_cart_v2_notices'] = $notices;
+    if ($fragment) {
+        // Use the ordinary Cart route after WordPress/plugin routing and
+        // access checks. No external API or separate session authority.
+        // Never allow the personalized fragment into shared HTML caches.
+        header('Cache-Control: private, no-store, max-age=0', true);
+        header('Vary: Cookie', false);
+        header('X-Robots-Tag: noindex, nofollow', true);
+        ob_start();
+        try { byl_local_cart_v2_render(); } finally { $html = (string) ob_get_clean(); }
+        wp_send_json(['html'=>$html,'config'=>byl_cart_v2_private_config(false)]);
+    }
+    $GLOBALS['byl_local_cart_v2_direct'] = true;
     return __DIR__.'/cart-page.php';
 }, 99);
 
-add_action('wp_enqueue_scripts', static function (): void {
-    if (!byl_local_cart_v2_runtime_enabled()) { return; }
-    $dir = __DIR__;
-    $uri = get_stylesheet_directory_uri().'/inc/byl-cart-v2';
-    wp_enqueue_style('byl-v3-cart-drawer', $uri.'/assets/cart-drawer.css', [], (string) filemtime($dir.'/assets/cart-drawer.css'));
-    wp_enqueue_script('byl-v3-cart-drawer', $uri.'/assets/cart-drawer.js', [],
-        (string) filemtime($dir.'/assets/cart-drawer.js'), true);
-    wp_localize_script('byl-v3-cart-drawer', 'BYLCartDrawerPreview', [
+/** Private configuration is generated only for the uncached Cart response. */
+function byl_cart_v2_private_config(bool $direct): array {
+    return [
         'cartApi' => esc_url_raw(rest_url('wc/store/v1/cart')),
         'nonce' => wp_create_nonce('wc_store_api'),
         'restNonce' => wp_create_nonce('wp_rest'),
-        'directPage' => byl_local_cart_v2_is_direct(),
+        'directPage' => $direct,
         'initialCart' => $GLOBALS['byl_local_cart_v2_seed'] ?? null,
         'nativeCartUrl' => add_query_arg('byl_native_cart','1',wc_get_cart_url()),
         'shopUrl' => wc_get_page_permalink('shop'),
@@ -172,7 +193,19 @@ add_action('wp_enqueue_scripts', static function (): void {
             ? Andy_Commerce_Cart_Notice_Settings::get()
             : ['enabled'=>true,
                'text'=>'Please check shipping costs, import duties and local taxes for your country or region. Final charges depend on your delivery address.'],
-    ]);
+    ];
+}
+add_action('wp_enqueue_scripts', static function (): void {
+    if (!byl_local_cart_v2_runtime_enabled()) { return; }
+    $dir = __DIR__;
+    $uri = get_stylesheet_directory_uri().'/inc/byl-cart-v2';
+    wp_enqueue_style('byl-v3-cart-drawer', $uri.'/assets/cart-drawer.css', [], (string) filemtime($dir.'/assets/cart-drawer.css'));
+    wp_enqueue_script('byl-v3-cart-drawer', $uri.'/assets/cart-drawer.js', [],
+        (string) filemtime($dir.'/assets/cart-drawer.js'), true);
+    $config = byl_local_cart_v2_is_direct()
+        ? byl_cart_v2_private_config(true)
+        : byl_cart_v2_public_config(wc_get_cart_url());
+    wp_localize_script('byl-v3-cart-drawer', 'BYLCartDrawerPreview', $config);
     wp_script_add_data('byl-v3-cart-drawer', 'strategy', 'defer');
 }, 30);
 
@@ -443,6 +476,5 @@ function byl_local_cart_v2_render(): void {
     </div>
     <?php
 }
-add_action('wp_footer', static function (): void {
-    if (!byl_local_cart_v2_is_direct()) byl_local_cart_v2_render();
-}, 5);
+// Direct Cart template renders the Drawer; ordinary pages load it on demand.
+// Do not embed personalized recommendation HTML in public page caches.
