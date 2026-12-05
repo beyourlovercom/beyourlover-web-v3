@@ -169,6 +169,18 @@ add_action('wp_enqueue_scripts', static function (): void {
     wp_script_add_data('byl-v3-cart-drawer', 'strategy', 'defer');
 }, 30);
 
+// The direct template has no classic cart form, shipping calculator, or
+// native quantity inputs. Dequeue only their own explicitly queued assets;
+// retain registrations so another genuine dependency can still load them.
+// Do not remove coupon extension scripts, Woo core, fragments or tracking.
+add_action('wp_enqueue_scripts', static function (): void {
+    if (!byl_local_cart_v2_runtime_enabled() || !byl_local_cart_v2_is_direct()) return;
+    foreach (['wc-cart','wc-country-select','wc-address-i18n','selectWoo','shoptimizer-quantity'] as $handle) {
+        wp_dequeue_script($handle);
+    }
+    wp_dequeue_style('select2');
+}, PHP_INT_MAX);
+
 /**
  * D3.4 / D6 recommendation source:
  * 1. last three eligible products in Woo's first-party session-view cookie;
