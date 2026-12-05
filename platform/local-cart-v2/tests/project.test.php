@@ -36,3 +36,10 @@ $cart['totals']=(object)$totals;
 $cart['items']=[];
 check(byl_local_cart_v2_project($cart)['items']===[],'Empty cart supported');
 echo "PASS Woo PHP projection: native object totals, privacy, invalid/empty fallback\n";
+
+check(byl_cart_v2_activation_option('local.beyourlover.com','staging')==='byl_local_cart_v2_enabled','Local retains independent switch');
+check(byl_cart_v2_activation_option('www.beyourlover.com','production')==='byl_cart_v2_www_enabled','WWW explicit release switch');
+foreach ([['www.beyourlover.com','staging'],['local.beyourlover.com','production'],['dev.beyourlover.com','production'],['beyourlover.com','production'],['example.invalid','production']] as [$host,$env]) {
+    check(byl_cart_v2_activation_option($host,$env)===null,'Unknown or mismatched environment must stay disabled');
+}
+echo "PASS explicit Local/WWW activation targets; unrelated hosts and environment mismatches excluded\n";
