@@ -275,6 +275,21 @@ async function main() {
   assert.match(seeded.el['[data-drawer-items]'].innerHTML,/Safe Product/);
   assert.equal(seeded.el['[data-drawer-footer-total]'].textContent,'$119.98');
   assert.equal(calls.length,beforeSeed,'seeded direct Cart must avoid duplicate initial GET');
+  // Direct route with no server snapshot must still open the new template
+  // and obtain exactly one authoritative GET before enabling Checkout.
+  const unseeded=fixture('https://dev.example.invalid/cart/');
+  unseeded.window.BYLCartDrawerPreview.directPage='1';
+  unseeded.window.BYLCartDrawerPreview.initialCart=null;
+  const beforeUnseeded=calls.length;
+  vm.runInContext(source,vm.createContext({window:unseeded.window,
+    document:unseeded.document,fetch,URL,Intl,Math,Number,String,
+    Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console}));
+  assert.equal(unseeded.root.hidden,false,'unseeded direct Cart must still open');
+  assert.equal(unseeded.el['[data-drawer-checkout]'].attrs.href,undefined,'checkout waits for the real Woo response');
+  await waitFor(()=>unseeded.el['[data-drawer-checkout]'].attrs.href===unseeded.window.BYLCartDrawerPreview.checkoutUrl);
+  assert.match(unseeded.el['[data-drawer-items]'].innerHTML,/Safe Product/);
+  assert.equal(calls.length,beforeUnseeded+1,'unseeded direct Cart issues exactly one GET');
+  assert.equal(calls[beforeUnseeded].method,'GET');
   const failedTemplate=fixture('https://dev.example.invalid/cart/');
   failedTemplate.window.BYLCartDrawerPreview.directPage='';
   vm.runInContext(source,vm.createContext({window:failedTemplate.window,document:failedTemplate.document,fetch,URL,Intl,Math,Number,String,Promise,Set,Map,Array,Object,Error,setTimeout,clearTimeout,console}));
