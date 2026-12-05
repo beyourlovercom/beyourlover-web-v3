@@ -82,7 +82,11 @@ add_action('wp', static function (): void {
 }, 5);
 
 add_filter('template_include', static function (string $template): string {
-    if (!byl_local_cart_v2_runtime_enabled() || !function_exists('is_cart') || !is_cart()) return $template;
+    if (!byl_local_cart_v2_runtime_enabled() || !function_exists('wc_get_page_id')) return $template;
+    // The configured Cart page is the sole direct route. Do not rely on a
+    // cached Woo block/shortcode conditional to select the page template.
+    $cart_page_id = (int) wc_get_page_id('cart');
+    if ($cart_page_id <= 0 || !is_page($cart_page_id)) return $template;
     // Preserve the known existing child-theme bundle rule from woocommerce_before_cart.
     // Do not call the old entire cart shortcode or duplicate its presentation.
     $notices = '';
@@ -90,15 +94,20 @@ add_filter('template_include', static function (string $template): string {
         ob_start();
         try { apply_bundle_discount_logic(); } finally { $notices = (string)ob_get_clean(); }
     }
+    // A server-side snapshot is a latency optimization, not a condition for
+    // selecting the Cart template. On a failed/invalid snapshot the existing
+    // client performs one genuine Store API GET and keeps Checkout disabled
+    // until Woo confirms the cart. The explicit native fallback stays available.
+    $seed = null;
     try {
         $response = rest_do_request(new WP_REST_Request('GET','/wc/store/v1/cart'));
-        if (is_wp_error($response) || $response->get_status() !== 200) return $template;
-        $raw = $response->get_data();
-        $seed = is_array($raw) ? byl_local_cart_v2_project($raw) : null;
-        if ($seed === null) return $template;
+        if (!is_wp_error($response) && $response->get_status() === 200) {
+            $raw = $response->get_data();
+            $seed = is_array($raw) ? byl_local_cart_v2_project($raw) : null;
+        }
     } catch (Throwable $e) {
-        // No fallback to fabricated cart totals.
-        return $template;
+        // No fabricated seed or amounts; use the normal browser API path.
+        $seed = null;
     }
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     nocache_headers();
