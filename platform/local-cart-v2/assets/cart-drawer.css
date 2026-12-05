@@ -197,4 +197,5 @@ body.byl-local-cart-v2-page{margin:0;background:#fff}
 .byl-local-cart-v2-page [data-byl-direct-fallback][hidden]{display:none}
 .byl-local-cart-v2-page.admin-bar .byl-drawer{top:32px}
 @media(max-width:782px){.byl-local-cart-v2-page.admin-bar .byl-drawer{top:46px}}
-@media(max-width:900px){.byl-local-cart-v2-page .byl-drawer__panel{width:100vw}}
+/* Fit the fixed root, including the WordPress admin-bar offset. */
+@media(max-width:900px){.byl-local-cart-v2-page .byl-drawer__panel{width:100vw;height:100%;max-height:100%}}
