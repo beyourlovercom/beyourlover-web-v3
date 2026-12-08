@@ -1,0 +1,103 @@
+<!-- wp:html -->
+<section id="byl-cw26-banner" class="byl-cw26-banner" aria-label="Cyber Week promotion" hidden>
+  <div class="byl-cw26-inner">
+    <a class="byl-cw26-message" href="/best-sellers/" aria-label="Cyber Week: extra 20 percent off with code BFCM26">
+      <span class="byl-cw26-kicker">CYBER WEEK</span>
+      <strong class="byl-cw26-offer"><span class="byl-cw26-extra">EXTRA </span>20% OFF</strong>
+      <span class="byl-cw26-code"><span class="byl-cw26-code-lead">CODE </span><b>BFCM26</b></span>
+    </a>
+    <div class="byl-cw26-countdown" aria-label="Time remaining in Cyber Week">
+      <span class="byl-cw26-ends">ENDS IN</span>
+      <span class="byl-cw26-time" role="timer" aria-live="off" aria-label="Remaining hours, minutes and seconds"><b data-cw-unit="h">00</b><i>:</i><b data-cw-unit="m">00</b><i>:</i><b data-cw-unit="s">00</b></span>
+    </div>
+    <a class="byl-cw26-cta" href="/best-sellers/"><span class="byl-cw26-shop-full">Shop Best Sellers</span><span class="byl-cw26-shop-short">Shop</span><span aria-hidden="true">›</span></a>
+    <button class="byl-cw26-close" type="button" aria-label="Dismiss Cyber Week promotion">×</button>
+  </div>
+</section>
+<style id="byl-cw26-vi">
+  /* BYL Cyber Week Top Bar V2.3. One visual line, brand burgundy, header-width content. */
+  .byl-cw26-banner{position:fixed;top:0;left:0;right:0;z-index:2147483000;width:100%;max-width:none;margin:0!important;box-sizing:border-box;border-bottom:1px solid #c77b8a;background:linear-gradient(105deg,#631b2a 0%,#9b3749 60%,#a94659 100%);box-shadow:0 2px 8px rgba(63,14,27,.17);color:#fff;font-family:inherit;transition:transform .21s ease,opacity .21s ease;transform:translateY(0);opacity:1;border-radius:0}
+  .byl-cw26-banner[hidden]{display:none!important}
+  /* On WooCommerce transaction screens the promotion must not cover cart or payment UI. */
+  body.woocommerce-cart #byl-cw26-banner,body.woocommerce-checkout #byl-cw26-banner,body.woocommerce-order-pay #byl-cw26-banner,body.woocommerce-order-received #byl-cw26-banner{display:none!important}
+  /* Shoptimizer header-1 contains ONLY this relocated widget; collapse its otherwise empty burgundy wrapper. */
+  body .header-widget-region:has(> .col-full > #block-7:only-child){display:none!important}
+  .byl-cw26-banner.is-scrolling-down{transform:translateY(-115%);opacity:0;pointer-events:none}
+  .byl-cw26-banner *, .byl-cw26-banner *::before, .byl-cw26-banner *::after{box-sizing:border-box}
+  .byl-cw26-inner{width:calc(100% - 30px);max-width:1170px;margin:0 auto;min-height:48px;padding:0 14px;display:flex;flex-wrap:nowrap;align-items:center;gap:16px;white-space:nowrap}
+  .byl-cw26-message{display:flex;min-width:0;align-items:center;gap:12px;flex:1 1 auto;color:#fff!important;text-decoration:none!important;white-space:nowrap;line-height:1.1}
+  .byl-cw26-kicker{font-size:11px;letter-spacing:1.45px;font-weight:800;color:#f9dce2;flex-shrink:0}
+  .byl-cw26-offer{font-size:18px;letter-spacing:.1px;font-weight:800;color:#fff;flex-shrink:0}
+  .byl-cw26-code{font-size:11px;font-weight:650;letter-spacing:.3px;color:#fff;flex-shrink:0}
+  .byl-cw26-code b{display:inline-block;padding:4px 7px;margin-left:3px;border:1px solid rgba(255,255,255,.57);background:rgba(255,255,255,.12);border-radius:4px;font-size:12px;letter-spacing:.65px;color:#fff}
+  .byl-cw26-countdown{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .byl-cw26-ends{font-size:10px;letter-spacing:.8px;font-weight:700;color:#ffe1e7}
+  .byl-cw26-time{display:inline-flex;align-items:center;gap:3px;justify-content:center;font-variant-numeric:tabular-nums;white-space:nowrap;color:#6e2232;background:#fff7f8;border-radius:5px;padding:6px 9px;line-height:1;min-height:31px}
+  .byl-cw26-time b{font-size:17px;font-weight:800;line-height:1;min-width:22px;text-align:center}
+  .byl-cw26-time i{font-size:15px;line-height:1;font-style:normal;font-weight:800;opacity:.65}
+  .byl-cw26-cta{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:6px 13px;background:#fff;color:#81283a!important;border:1px solid #fff;border-radius:5px;white-space:nowrap;text-decoration:none!important;font-size:12px;font-weight:800;line-height:1.1;flex-shrink:0;box-shadow:0 1px 3px rgba(42,7,14,.10)}
+  .byl-cw26-cta:hover{background:#fff0f3;color:#81283a!important}
+  .byl-cw26-shop-short{display:none}
+  .byl-cw26-cta span[aria-hidden]{font-size:18px;line-height:10px}
+  .byl-cw26-close{width:24px;height:30px;padding:0;border:0;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;font-family:Arial,sans-serif;line-height:1;flex-shrink:0}
+  .byl-cw26-banner a:focus-visible,.byl-cw26-close:focus-visible{outline:2px solid white;outline-offset:2px}
+  body.admin-bar .byl-cw26-banner{top:32px}
+  @media(max-width:1000px){.byl-cw26-inner{gap:10px;padding:0 12px}.byl-cw26-message{gap:8px}.byl-cw26-kicker{font-size:10px;letter-spacing:.65px}.byl-cw26-offer{font-size:16px}.byl-cw26-countdown{gap:6px}.byl-cw26-ends{display:none}.byl-cw26-cta{padding:6px 9px}}
+  @media(max-width:700px){.byl-cw26-inner{min-height:42px;padding:0 5px;gap:4px}.byl-cw26-kicker{display:inline;font-size:9px;letter-spacing:-.1px}.byl-cw26-offer{font-size:11px}.byl-cw26-message{gap:5px;flex:1 1 auto}.byl-cw26-extra{display:inline}.byl-cw26-code-lead{display:none}.byl-cw26-code b{margin:0;padding:2px 3px;font-size:9px;letter-spacing:0}.byl-cw26-time{padding:4px 4px;gap:1px;min-height:26px}.byl-cw26-time b{font-size:12px;min-width:14px}.byl-cw26-time i{font-size:11px}.byl-cw26-cta{min-height:26px;padding:4px 4px;font-size:9px;gap:1px}.byl-cw26-shop-full{display:none}.byl-cw26-shop-short{display:inline}.byl-cw26-close{width:15px;font-size:18px}}
+  @media(max-width:370px){.byl-cw26-inner{padding:0 3px;gap:3px}.byl-cw26-message{gap:3px}.byl-cw26-kicker{font-size:8px;letter-spacing:-.15px}.byl-cw26-offer{font-size:10px}.byl-cw26-code b{font-size:8px;padding:2px 2px}.byl-cw26-time{padding:4px 3px;gap:0}.byl-cw26-time b{font-size:11px;min-width:12px}.byl-cw26-cta{font-size:9px;padding:3px}.byl-cw26-close{width:14px}}
+  @media(max-width:782px){body.admin-bar .byl-cw26-banner{top:46px}}
+  @media(prefers-reduced-motion:reduce){.byl-cw26-banner{transition:none}}
+</style>
+<script id="byl-cw26-js">
+(function(){
+  'use strict';
+  var expiry=Date.UTC(2026,11,11,23,59,59),closeKey='byl-cw26-dismissed-2026';
+  function hideNav(){document.querySelectorAll('.byl-cyber-week-menu').forEach(function(el){el.style.display='none';});}
+  function init(){
+    var bar=document.getElementById('byl-cw26-banner');
+    if(!bar)return;
+    /* Suppress on cart, checkout, order payment and order confirmation, including WooCommerce endpoints. */
+    var path=window.location.pathname.toLowerCase();
+    var blocked=/(?:^|\/)(?:cart|checkout|order-pay|order-received|pay-for-order)(?:\/|$)/.test(path);
+    var bodyClasses=document.body.classList;
+    blocked=blocked||['woocommerce-cart','woocommerce-checkout','woocommerce-order-pay','woocommerce-order-received'].some(function(name){return bodyClasses.contains(name);});
+    /* Hide ONLY the abandoned header-1 slot, after verifying this is its sole widget. */
+    var oldRegion=bar.closest('.header-widget-region');
+    if(oldRegion&&oldRegion.querySelectorAll('.widget').length===1&&oldRegion.querySelector('#block-7')){oldRegion.style.display='none';}
+    if(blocked){bar.hidden=true;return;}
+    var closed=false;try{closed=sessionStorage.getItem(closeKey)==='1';}catch(e){}
+    if(Date.now()>expiry){bar.hidden=true;hideNav();return;}
+    if(closed){bar.hidden=true;return;}
+    if(bar.parentElement!==document.body)document.body.insertBefore(bar,document.body.firstChild);
+    var spacer=document.getElementById('byl-cw26-spacer');
+    if(!spacer){spacer=document.createElement('div');spacer.id='byl-cw26-spacer';spacer.setAttribute('aria-hidden','true');document.body.insertBefore(spacer,bar.nextSibling);}
+    var finished=false,interval=null,lastY=Math.max(0,window.scrollY||0),rafPending=false;
+    function spacing(){spacer.style.height=finished||bar.hidden?'0px':Math.ceil(bar.getBoundingClientRect().height)+'px';}
+    function done(expired){finished=true;bar.hidden=true;bar.classList.remove('is-scrolling-down');spacing();if(interval)clearInterval(interval);if(expired)hideNav();}
+    var hh=bar.querySelector('[data-cw-unit="h"]'),mm=bar.querySelector('[data-cw-unit="m"]'),ss=bar.querySelector('[data-cw-unit="s"]');
+    function tick(){
+      var remaining=Math.max(0,Math.ceil((expiry-Date.now())/1000));
+      if(!remaining){done(true);return;}
+      var h=Math.floor(remaining/3600),m=Math.floor(remaining%3600/60),s=remaining%60;
+      if(hh)hh.textContent=String(h).padStart(2,'0');
+      if(mm)mm.textContent=String(m).padStart(2,'0');
+      if(ss)ss.textContent=String(s).padStart(2,'0');
+    }
+    function scrollStep(){
+      rafPending=false;if(finished)return;
+      var y=Math.max(0,window.scrollY||0),delta=y-lastY;
+      if(y<=48){bar.classList.remove('is-scrolling-down');}
+      else if(delta>4){bar.classList.add('is-scrolling-down');}
+      else if(delta< -4){bar.classList.remove('is-scrolling-down');}
+      lastY=y;
+    }
+    function onScroll(){if(!rafPending){rafPending=true;window.requestAnimationFrame(scrollStep);}}
+    bar.querySelector('.byl-cw26-close')?.addEventListener('click',function(){try{sessionStorage.setItem(closeKey,'1');}catch(e){}done(false);});
+    bar.hidden=false;tick();spacing();interval=setInterval(tick,1000);
+    window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',spacing,{passive:true});
+    if(window.ResizeObserver){var ro=new ResizeObserver(spacing);ro.observe(bar);}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+<!-- /wp:html -->
