@@ -31,3 +31,8 @@ $_POST['post_data']='billing_country=US';check(!byl_local_checkout_v3_ajax(),'na
 $_GET['wc-ajax']='checkout';$_POST['byl_local_checkout_v3']='1';check(byl_local_checkout_v3_ajax(),'native checkout marker scope');
 $_POST['byl_local_checkout_v3']=['1'];check(!byl_local_checkout_v3_ajax(),'malformed marker denied');
 $_POST['byl_local_checkout_v3']='1';$_GET['wc-ajax']='other';check(!byl_local_checkout_v3_ajax(),'unrelated AJAX denied');
+
+$css=file_get_contents(__DIR__.'/assets/css/checkout.css');
+check(strpos($css,'.woocommerce-form-coupon-toggle{display:none')===false,'native coupon toggle not suppressed');
+check(strpos($css,'body.woocommerce-checkout form.checkout_coupon,')===false,'native coupon form not suppressed');
+check(strpos($css,'.woocommerce-message:has(.wc-forward){display:none')===false,'native Woo notices not suppressed');

@@ -114,8 +114,6 @@ body.woocommerce-checkout #main-content.byl-commerce-content{max-width:1200px;ma
 @media(prefers-reduced-motion:reduce){.byl-progressive-checkout *{scroll-behavior:auto!important;transition:none!important}}
 
 /* P2 mobile-first polish after real-browser screenshot inspection. */
-body.woocommerce-checkout .woocommerce-message:has(.wc-forward){display:none!important}
-body.woocommerce-checkout .woocommerce-form-coupon-toggle{display:none!important}
 .byl-summary-promo{padding:15px 0;border-bottom:1px solid var(--pc-border)}
 .byl-summary-promo>label{display:block;font-weight:600;font-size:12px;margin-bottom:8px}
 .byl-summary-promo-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
@@ -145,14 +143,7 @@ body.woocommerce-checkout .woocommerce-form-coupon-toggle{display:none!important
  .byl-summary-promo{padding-top:12px}
 }
 
-/* Shipping promotion integration on the accepted Checkout V2 summary. */
-body.woocommerce-checkout form.checkout_coupon,
-body.woocommerce-checkout #coupons_list,
-body.woocommerce-checkout [data-block-name="woocommerce/checkout-coupon-form"],
-body.woocommerce-checkout [data-block-name="smart-coupons/available-coupons"],
-body.woocommerce-checkout .smart-coupons-available-coupons,
-body.woocommerce-checkout .wt_coupon_wrapper,
-body.woocommerce-checkout .wt_sc_pagination { display:none!important; }
+/* Local uses the native Woo/Smart Coupons controls; do not hide them. */
 
 .byl-progressive-checkout #shipping_phone-description {
   display:block!important;
