@@ -1005,19 +1005,106 @@
     submitting = false;
     updateAction();
   });
-  if (summaryToggle) summaryToggle.addEventListener('click', () => {
-    const open = !summary.classList.contains('is-open');
-    summary.classList.toggle('is-open', open);
-    summaryToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (mobileSummaryToggle) mobileSummaryToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  if (mobileSummaryToggle) {
-    mobileSummaryToggle.addEventListener('click', () => {
-      if (summaryToggle) summaryToggle.click();
-    });
+  // Mobile Order Summary bottom sheet. Keep Woo's live review DOM in place.
+  const sheetMedia = window.matchMedia('(max-width: 760px)');
+  const sheetPanel = root.querySelector('#byl-checkout-summary-panel');
+  const sheetFooter = root.querySelector('.byl-checkout-action-bar');
+  const sheetLabel = mobileSummaryToggle && mobileSummaryToggle.querySelector('.byl-mobile-see-details-text');
+  const sheetBackdrop = document.createElement('div');
+  sheetBackdrop.className = 'byl-summary-backdrop';
+  sheetBackdrop.hidden = true;
+  sheetBackdrop.setAttribute('aria-hidden', 'true');
+  root.appendChild(sheetBackdrop);
+  let sheetScroll = null;
+  let previousFocus = null;
+  function sheetOpen() {
+    return sheetMedia.matches && summary.classList.contains('is-open');
   }
-  summary.classList.toggle('is-open', !window.matchMedia('(max-width: 760px)').matches);
-  summaryToggle.setAttribute('aria-expanded', summary.classList.contains('is-open') ? 'true' : 'false');
+  function measureSheetFooter() {
+    if (sheetFooter) root.style.setProperty('--byl-sheet-footer-height', Math.ceil(sheetFooter.getBoundingClientRect().height) + 'px');
+  }
+  function lockSheetScroll() {
+    if (sheetScroll !== null) return;
+    sheetScroll = window.scrollY;
+    document.documentElement.style.setProperty('--byl-sheet-scroll-top', -sheetScroll + 'px');
+    document.documentElement.classList.add('byl-checkout-sheet-locked');
+  }
+  function unlockSheetScroll() {
+    if (sheetScroll === null) return;
+    const y = sheetScroll;
+    sheetScroll = null;
+    document.documentElement.classList.remove('byl-checkout-sheet-locked');
+    document.documentElement.style.removeProperty('--byl-sheet-scroll-top');
+    window.scrollTo({top:y,left:0,behavior:'instant'});
+  }
+  function setSummaryOpen(open, restoreFocus = true) {
+    const mobile = sheetMedia.matches;
+    const wasOpen = sheetScroll !== null;
+    summary.classList.toggle('is-open', open);
+    if (summaryToggle) summaryToggle.setAttribute('aria-expanded', String(open));
+    if (mobileSummaryToggle) mobileSummaryToggle.setAttribute('aria-expanded', String(mobile && open));
+    if (sheetLabel) sheetLabel.textContent = mobile && open ? 'Hide details' : 'See details';
+    sheetBackdrop.hidden = !(mobile && open);
+    if (mobile && open) {
+      if (!wasOpen) previousFocus = document.activeElement;
+      measureSheetFooter();
+      lockSheetScroll();
+      if (sheetPanel) {
+        sheetPanel.setAttribute('role', 'dialog');
+        if (!wasOpen) sheetPanel.scrollTop = 0;
+      }
+      if (summaryToggle) {
+        summaryToggle.setAttribute('aria-label', 'Close order summary');
+        if (!wasOpen) summaryToggle.focus({preventScroll:true});
+      }
+    } else {
+      unlockSheetScroll();
+      if (sheetPanel) sheetPanel.removeAttribute('role');
+      if (summaryToggle) summaryToggle.removeAttribute('aria-label');
+      if (wasOpen && mobile && restoreFocus) {
+        const target = previousFocus && previousFocus.isConnected ? previousFocus : mobileSummaryToggle;
+        if (target) target.focus({preventScroll:true});
+      }
+      previousFocus = null;
+    }
+  }
+  if (summaryToggle) summaryToggle.addEventListener('click', () => setSummaryOpen(!summary.classList.contains('is-open')));
+  if (mobileSummaryToggle) mobileSummaryToggle.addEventListener('click', () => setSummaryOpen(!summary.classList.contains('is-open')));
+  sheetBackdrop.addEventListener('click', () => setSummaryOpen(false));
+  // Close before the existing edit/continue handlers perform their normal
+  // navigation and validation; never change the payment or order-submit path.
+  root.addEventListener('click', event => {
+    if (sheetOpen() && event.target.closest('[data-byl-open-step], [data-byl-next]')) setSummaryOpen(false, false);
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (!sheetOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setSummaryOpen(false);
+    }
+    if (event.key !== 'Tab') return;
+    // The persistent footer remains actionable while the summary is open.
+    const items = [sheetPanel, sheetFooter].filter(Boolean).flatMap(container =>
+      Array.from(container.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'))
+        .filter(el => el.tabIndex >= 0 && el.getClientRects().length)
+    );
+    if (!items.length) return;
+    const index = items.indexOf(document.activeElement);
+    if (index < 0 || (!event.shiftKey && index === items.length - 1) || (event.shiftKey && index === 0)) {
+      event.preventDefault();
+      items[event.shiftKey ? items.length - 1 : 0].focus({preventScroll:true});
+    }
+  });
+  const sheetViewportChanged = () => setSummaryOpen(!sheetMedia.matches, false);
+  if (sheetMedia.addEventListener) sheetMedia.addEventListener('change', sheetViewportChanged);
+  else sheetMedia.addListener(sheetViewportChanged);
+  if (sheetFooter && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(measureSheetFooter).observe(sheetFooter);
+  }
+  window.addEventListener('resize', measureSheetFooter);
+  window.addEventListener('pagehide', () => setSummaryOpen(false, false));
+  window.addEventListener('pageshow', event => { if (event.persisted) sheetViewportChanged(); });
+  setSummaryOpen(!sheetMedia.matches, false);
   // Native Woo Country/State initialization can reparent direct form rows
   // *after* our first synchronous Shipping render and *before* the first
   // update_order_review response. The previous code waited for that AJAX
