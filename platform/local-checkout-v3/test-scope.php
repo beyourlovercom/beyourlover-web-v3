@@ -1,12 +1,12 @@
 <?php
 // Isolated adapter scope contract; no WP, order, payment, or database test.
 define('ABSPATH',__DIR__);
-$GLOBALS['host']='local.beyourlover.com';$GLOBALS['env']='staging';$GLOBALS['theme']='shoptimizer-child-theme';$GLOBALS['option']='no';$GLOBALS['admin']=false;$GLOBALS['checkout']=true;$GLOBALS['endpoint']=false;
+$GLOBALS['host']='local.beyourlover.com';$GLOBALS['env']='staging';$GLOBALS['theme']='shoptimizer-child-theme';$GLOBALS['option']='no';$GLOBALS['www_option']='no';$GLOBALS['admin']=false;$GLOBALS['checkout']=true;$GLOBALS['endpoint']=false;
 function wp_get_environment_type(){return $GLOBALS['env'];}
 function home_url($path='/'){return 'https://'.$GLOBALS['host'].$path;}
 function wp_parse_url($url,$part){return parse_url($url,$part);}
 function get_stylesheet(){return $GLOBALS['theme'];}
-function get_option($key,$default=false){return $GLOBALS['option'];}
+function get_option($key,$default=false){return $key === 'byl_checkout_v3_www_enabled' ? $GLOBALS['www_option'] : $GLOBALS['option'];}
 function is_admin(){return $GLOBALS['admin'];}
 function is_checkout(){return $GLOBALS['checkout'];}
 function is_wc_endpoint_url(){return $GLOBALS['endpoint'];}
@@ -36,3 +36,22 @@ $css=file_get_contents(__DIR__.'/assets/css/checkout.css');
 check(strpos($css,'.woocommerce-form-coupon-toggle{display:none')===false,'native coupon toggle not suppressed');
 check(strpos($css,'body.woocommerce-checkout form.checkout_coupon,')===false,'native coupon form not suppressed');
 check(strpos($css,'.woocommerce-message:has(.wc-forward){display:none')===false,'native Woo notices not suppressed');
+
+unset($_GET['wc-ajax'],$_POST['byl_local_checkout_v3'],$_POST['post_data']);
+$GLOBALS['checkout']=true;
+$GLOBALS['host']='www.beyourlover.com';$GLOBALS['env']='production';
+check(!byl_local_checkout_v3_route(),'WWW default off even with Local on');
+$GLOBALS['www_option']='yes';$GLOBALS['option']='no';
+check(byl_local_checkout_v3_route(),'WWW explicit independent on');
+check(!byl_checkout_v3_is_local_test(),'WWW not subject to Local order fence');
+$_GET['byl_native_checkout']='1';check(!byl_local_checkout_v3_route(),'WWW native fallback');unset($_GET['byl_native_checkout']);
+$GLOBALS['endpoint']=true;check(!byl_local_checkout_v3_route(),'WWW order-pay/received excluded');$GLOBALS['endpoint']=false;
+$GLOBALS['checkout']=false;$_GET['wc-ajax']='update_order_review';$_POST['post_data']='byl_local_checkout_v3=1';
+check(byl_local_checkout_v3_ajax(),'WWW native AJAX marker scope');
+$_POST['post_data']='billing_country=US';check(!byl_local_checkout_v3_ajax(),'WWW native AJAX untouched');
+unset($_GET['wc-ajax'],$_POST['post_data']);$GLOBALS['checkout']=true;
+$GLOBALS['env']='staging';check(!byl_local_checkout_v3_route(),'WWW staging denied');
+$GLOBALS['host']='local.beyourlover.com';check(!byl_local_checkout_v3_route(),'Local does not inherit WWW option');
+$GLOBALS['option']='yes';check(byl_local_checkout_v3_route() && byl_checkout_v3_is_local_test(),'Local fence still required');
+$GLOBALS['env']='production';check(!byl_local_checkout_v3_route(),'Local wrong environment denied');
+$GLOBALS['host']='dev.beyourlover.com';check(!byl_local_checkout_v3_route(),'Dev remains excluded');
