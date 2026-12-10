@@ -65,3 +65,74 @@ add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_script('byl-local-checkout', $base . '/assets/js/checkout.js', ['jquery','wc-checkout'], (string)filemtime(__DIR__ . '/assets/js/checkout.js'), true);
     // No Dev promo API or newsletter API is imported; Local uses native Woo coupon UI.
 }, 100);
+
+/** Smart Coupons Pro 3.2.0: no available-coupon cards in the Local V3 checkout.
+ * Remove the exact display callback, including its inline CSS, not its coupon
+ * validation, cart, discount, AJAX, gift, store-credit or order hooks.
+ */
+function byl_local_checkout_v3_remove_coupon_cards(): void {
+    if (!byl_local_checkout_v3_route()) return;
+    global $wp_filter;
+    $hook = 'woocommerce_before_checkout_form';
+    if (!isset($wp_filter[$hook]) || !($wp_filter[$hook] instanceof WP_Hook)) return;
+    foreach ($wp_filter[$hook]->callbacks as $priority => $callbacks) {
+        foreach ($callbacks as $entry) {
+            $callback = $entry['function'] ?? null;
+            if (is_array($callback) && is_object($callback[0] ?? null)
+                && is_a($callback[0], 'Wt_Smart_Coupon_Public')
+                && ($callback[1] ?? '') === 'display_available_coupon_in_checkout') {
+                remove_action($hook, $callback, (int) $priority);
+            }
+        }
+    }
+}
+add_action('wp', 'byl_local_checkout_v3_remove_coupon_cards', 20);
+
+/** The public bundle also services gift-coupon forms and clickable banners.
+ * Preserve it only for carts/pages with these genuinely required UIs.
+ * Fail closed on an unknown version of their interface.
+ */
+function byl_local_checkout_v3_coupon_ui_required(): bool {
+    if (class_exists('Wt_Smart_Coupon_Gift_Coupon_Public', false)) {
+        if (!is_callable(['Wt_Smart_Coupon_Gift_Coupon_Public', 'get_instance'])) return true;
+        $gift = Wt_Smart_Coupon_Gift_Coupon_Public::get_instance();
+        if (!is_callable([$gift, 'is_cart_has_coupons_enabled_products'])
+            || !is_callable([$gift, 'is_show_gift_coupon_form'])) return true;
+        if ($gift->is_cart_has_coupons_enabled_products() && $gift->is_show_gift_coupon_form()) return true;
+    }
+    if (class_exists('Wt_Smart_Coupon_Banner_Public', false)) {
+        if (!is_callable(['Wt_Smart_Coupon_Banner_Public', 'get_current_banner_settings'])) return true;
+        $settings = Wt_Smart_Coupon_Banner_Public::get_current_banner_settings();
+        if (!is_array($settings)) return true;
+        $inject = $settings['inject_coupon'] ?? [];
+        if (!empty($inject['enable_inject_coupon']) && !empty($inject['inject_coupon'])
+            && !empty($inject['inject_into_pages'])) {
+            $pages = is_array($inject['inject_into_pages'])
+                ? $inject['inject_into_pages'] : explode(',', (string) $inject['inject_into_pages']);
+            if (in_array((int) get_queried_object_id(), array_map('intval', $pages), true)) return true;
+        }
+    }
+    // Other coupon UI modules may depend on the shared public script even
+    // without an explicit WordPress dependency. Keep those live UIs intact.
+    foreach (['wt-smart-coupon-banner', 'wt-smart-coupon-giveaway'] as $handle) {
+        if (wp_script_is($handle, 'enqueued')) return true;
+    }
+    return false;
+}
+add_action('wp_enqueue_scripts', static function (): void {
+    if (!byl_local_checkout_v3_route() || !defined('WT_SC_PLUGIN_NAME')
+        || WT_SC_PLUGIN_NAME !== 'wt-smart-coupon-for-woo'
+        || !class_exists('Wt_Smart_Coupon_Public', false)
+        || byl_local_checkout_v3_coupon_ui_required()) return;
+
+    // The verified handle owns wt-smart-coupon-public.css / .js and localized
+    // card configuration. Do not remove Woo's checkout or coupon scripts.
+    wp_dequeue_style(WT_SC_PLUGIN_NAME);
+    wp_dequeue_script(WT_SC_PLUGIN_NAME);
+    // Smart Coupons public.js also requests a total refresh on payment method
+    // changes. Preserve that business behavior through the native Woo event,
+    // without bringing back the legacy card script or its repeated listeners.
+    wp_add_inline_script('byl-local-checkout',
+        "jQuery(function($){$('form.byl-checkout-form').on('change.bylCouponPayment','input[name=\"payment_method\"]',function(){$(document.body).trigger('update_checkout');});});",
+        'after');
+}, PHP_INT_MAX);
