@@ -73,7 +73,8 @@ add_filter('woocommerce_form_field_args', static function (array $args, string $
  * retains its existing checkout consent behavior until separate review.
  */
 function byl_v3_dev_checkout_terms_handoff_enabled(): bool {
-    return function_exists('byl_local_checkout_v3_scope') && byl_local_checkout_v3_scope();
+    return function_exists('byl_checkout_v3_is_local_test') && byl_checkout_v3_is_local_test()
+        && function_exists('byl_local_checkout_v3_scope') && byl_local_checkout_v3_scope();
 }
 
 add_filter('woocommerce_checkout_show_terms', static function ($show) {
