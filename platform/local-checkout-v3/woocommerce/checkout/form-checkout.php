@@ -158,6 +158,7 @@ $cart = WC()->cart;
                 $product = $line['data'] ?? null;
                 if (!$product instanceof WC_Product || !$product->exists()) { continue; }
               ?><div class="byl-summary-product"><div class="byl-summary-image"><?php echo wp_kses_post($product->get_image('woocommerce_thumbnail')); ?></div><div><strong><?php echo esc_html($product->get_name()); ?></strong><small>Qty: <?php echo esc_html((string) $line['quantity']); ?></small></div><span><?php echo wp_kses_post($cart->get_product_subtotal($product, $line['quantity'])); ?></span></div><?php endforeach; endif; ?>
+              <?php echo byl_local_checkout_v3_savings_html($cart); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes text and price HTML. ?>
             </div>
             <div class="byl-payment-review" aria-label="Shipping and billing details">
               <dl class="byl-review-details">
