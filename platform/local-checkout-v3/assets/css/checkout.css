@@ -1353,3 +1353,88 @@ body.byl-secure-checkout-shell #main-content.byl-commerce-content .byl-progressi
     padding-top:6px;
   }
 }
+
+/* Owner UAT: consistent secondary hints and quiet summary separators on
+   desktop AND mobile. Keep validation errors and interactive labels intact. */
+.byl-progressive-checkout {
+  --byl-help-text:#777076;
+  --byl-help-size:12px;
+  --byl-summary-divider:#eee9eb;
+}
+.byl-progressive-checkout .form-row .description,
+.byl-progressive-checkout .form-row [id$="-description"],
+.byl-progressive-checkout .byl-contact-card #billing_email-description,
+.byl-progressive-checkout .byl-address-card #shipping_phone-description,
+.byl-progressive-checkout .byl-step-hint,
+.byl-progressive-checkout .byl-address-account-hint,
+.byl-progressive-checkout .byl-invoice-address>p,
+.byl-progressive-checkout .byl-duties-note p,
+.byl-progressive-checkout .byl-step-heading small {
+  color:var(--byl-help-text)!important;
+  font-size:var(--byl-help-size)!important;
+  font-weight:400!important;
+  line-height:1.55!important;
+}
+.byl-progressive-checkout .form-row .description,
+.byl-progressive-checkout .form-row [id$="-description"] {
+  margin-top:5px!important;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-products {
+  padding-bottom:12px;
+  border-bottom:1px solid var(--byl-summary-divider)!important;
+}
+.byl-progressive-checkout .byl-summary-card .byl-payment-review {
+  padding:9px 0;
+  border-bottom:0!important;
+}
+.byl-progressive-checkout .byl-summary-card .byl-review-details>div {
+  border:0!important;
+  padding:8px 0!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr,
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th,
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+  border:0!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th,
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+  padding-top:7px!important;
+  padding-bottom:7px!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr:first-child {
+  border-top:1px solid var(--byl-summary-divider)!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total {
+  border-top:1px dashed #e6dfe2!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total>* {
+  padding-top:12px!important;
+  padding-bottom:8px!important;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-trust {
+  border-top:0!important;
+  margin-top:8px;
+  padding-top:6px;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-savings {
+  display:flex;
+  align-items:baseline;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:4px;
+  margin:10px 0 0;
+  color:var(--byl-brand);
+  font-size:13px;
+  font-weight:500;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-savings strong {
+  color:inherit;
+  font-weight:700;
+  white-space:nowrap;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-savings[hidden] {
+  display:none!important;
+}
+@media(max-width:760px){
+  .byl-progressive-checkout{--byl-help-size:11px}
+}
