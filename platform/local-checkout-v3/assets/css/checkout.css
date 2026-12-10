@@ -1037,3 +1037,118 @@ body.byl-secure-checkout-shell.woocommerce-checkout > .select2-container--open.s
 .byl-progressive-checkout.is-enhanced .byl-summary-card:not(.is-open) .byl-summary-body {
   display:none;
 }
+
+/* Local Checkout: retain the Shoptimizer numbered-line visual treatment,
+   but use the existing V3 track and its real Shipping/Payment state.
+   The native CommerceKit reservation notice is intentionally untouched.
+   Scope the legacy track suppression to a rendered progressive checkout. */
+body.byl-secure-checkout-shell #main-content.byl-commerce-content:has(.byl-progressive-checkout) ul.checkout-bar {
+  display:none!important;
+}
+@media(min-width:761px){
+  body.byl-secure-checkout-shell .byl-progressive-checkout .byl-checkout-heading {
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip-path:inset(50%);
+    white-space:nowrap;
+  }
+}
+.byl-progressive-checkout .byl-checkout-track {
+  --byl-track-fill:50%;
+  position:relative!important;
+  isolation:isolate;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:0!important;
+  width:auto!important;
+  min-height:0!important;
+  margin:0 10% 20px!important;
+  padding:12px 0 14px!important;
+  border:0!important;
+  text-align:center;
+}
+.byl-progressive-checkout[data-byl-current-step="payment"] .byl-checkout-track {
+  --byl-track-fill:100%;
+}
+.byl-progressive-checkout .byl-checkout-track::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:27px;
+  left:0;
+  right:0;
+  height:2px;
+  background:linear-gradient(to right,var(--byl-brand) 0,var(--byl-brand) var(--byl-track-fill),#d6d6d6 var(--byl-track-fill),#d6d6d6 100%);
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track] {
+  position:relative;
+  z-index:1;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  min-height:0!important;
+  color:#555!important;
+  font-size:14px!important;
+  font-weight:400!important;
+  line-height:1.4;
+  text-decoration:none;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track]::before {
+  content:none!important;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track]>span {
+  display:grid!important;
+  place-items:center;
+  width:30px!important;
+  height:30px!important;
+  flex:0 0 30px!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:#d6d6d6!important;
+  color:#fff!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  box-shadow:0 0 0 5px #fff;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track]>span svg {
+  display:none!important;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="cart"]>span::before {content:"1"}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="shipping"]>span::before {content:"2"}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="payment"]>span::before {content:"3"}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="cart"],
+.byl-progressive-checkout .byl-checkout-track>[aria-current="step"],
+.byl-progressive-checkout[data-byl-current-step="payment"] .byl-checkout-track>[data-byl-track="shipping"] {
+  color:var(--byl-ink)!important;
+  font-weight:650!important;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="cart"]>span,
+.byl-progressive-checkout .byl-checkout-track>[aria-current="step"]>span,
+.byl-progressive-checkout[data-byl-current-step="payment"] .byl-checkout-track>[data-byl-track="shipping"]>span {
+  background:#414141!important;
+  color:#fff!important;
+}
+.byl-progressive-checkout .byl-checkout-track>[data-byl-track="cart"]:focus-visible {
+  outline:2px solid var(--byl-brand);
+  outline-offset:4px;
+}
+@media(max-width:760px){
+  /* The existing mobile title contains the real close-to-cart control:
+     retain it because the desktop secure header is hidden on phones. */
+  .byl-progressive-checkout .byl-checkout-track {
+    margin:6px 0 12px!important;
+    padding:8px 0 6px!important;
+  }
+  .byl-progressive-checkout .byl-checkout-track::before {top:23px}
+  .byl-progressive-checkout .byl-checkout-track>[data-byl-track] {
+    font-size:12px!important;
+    gap:6px!important;
+  }
+}
