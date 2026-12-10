@@ -1,14 +1,23 @@
 <?php
-/** Local-only V3 presentation adapter; Woo remains the native transaction authority. */
+/** V3 presentation release candidate; Woo remains the native transaction authority. */
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 
+/** The two environments have independent switches; never inherit Local activation. */
+function byl_checkout_v3_activation_option(string $host, string $environment): ?string {
+    if ($host === 'local.beyourlover.com' && $environment === 'staging') return 'byl_local_checkout_v3_enabled';
+    if ($host === 'www.beyourlover.com' && $environment === 'production') return 'byl_checkout_v3_www_enabled';
+    return null;
+}
 function byl_local_checkout_v3_site(): bool {
+    if (!function_exists('wp_get_environment_type') || 'shoptimizer-child-theme' !== get_stylesheet()) return false;
+    $option = byl_checkout_v3_activation_option((string) wp_parse_url(home_url('/'), PHP_URL_HOST), wp_get_environment_type());
+    return $option !== null && 'yes' === get_option($option, 'no');
+}
+function byl_checkout_v3_is_local_test(): bool {
     return function_exists('wp_get_environment_type')
         && 'staging' === wp_get_environment_type()
-        && 'local.beyourlover.com' === wp_parse_url(home_url('/'), PHP_URL_HOST)
-        && 'shoptimizer-child-theme' === get_stylesheet()
-        && 'yes' === get_option('byl_local_checkout_v3_enabled', 'no');
+        && 'local.beyourlover.com' === wp_parse_url(home_url('/'), PHP_URL_HOST);
 }
 function byl_local_checkout_v3_route(): bool {
     return byl_local_checkout_v3_site()
@@ -40,9 +49,11 @@ add_action('wp', static function (): void {
     require_once __DIR__ . '/inc/checkout.php';
     // Local integration UAT must not commit an actual order or run a gateway.
     // Other Woo validation remains in place. This test fence is not portable to WWW.
-    add_action('woocommerce_after_checkout_validation', static function ($data, $errors): void {
-        $errors->add('byl_local_uat_no_order', 'Local integration test: order submission is disabled.');
-    }, PHP_INT_MAX, 2);
+    if (byl_checkout_v3_is_local_test()) {
+        add_action('woocommerce_after_checkout_validation', static function ($data, $errors): void {
+            $errors->add('byl_local_uat_no_order', 'Local integration test: order submission is disabled.');
+        }, PHP_INT_MAX, 2);
+    }
 }, 1);
 
 add_filter('template_include', static function (string $template): string {
