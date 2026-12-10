@@ -1042,8 +1042,11 @@ body.byl-secure-checkout-shell.woocommerce-checkout > .select2-container--open.s
    but use the existing V3 track and its real Shipping/Payment state.
    The native CommerceKit reservation notice is intentionally untouched.
    Scope the legacy track suppression to a rendered progressive checkout. */
+body.byl-secure-checkout-shell #main-content.byl-commerce-content:has(.byl-progressive-checkout) .checkout-wrap:has(ul.checkout-bar),
 body.byl-secure-checkout-shell #main-content.byl-commerce-content:has(.byl-progressive-checkout) ul.checkout-bar {
   display:none!important;
+  margin:0!important;
+  padding:0!important;
 }
 @media(min-width:761px){
   body.byl-secure-checkout-shell .byl-progressive-checkout .byl-checkout-heading {
@@ -1150,5 +1153,21 @@ body.byl-secure-checkout-shell #main-content.byl-commerce-content:has(.byl-progr
   .byl-progressive-checkout .byl-checkout-track>[data-byl-track] {
     font-size:12px!important;
     gap:6px!important;
+  }
+}
+
+/* Local: remove the old progress wrapper's 40px + 75px spacing.
+   Keep the reservation notice and the real V3 numbered track compact. */
+body.byl-secure-checkout-shell #main-content.byl-commerce-content .byl-progressive-checkout {
+  margin-top:0!important;
+  padding-top:0!important;
+}
+@media(min-width:761px){
+  body.byl-secure-checkout-shell .byl-progressive-checkout .byl-checkout-track {
+    margin:0 10% 12px!important;
+    padding:4px 0 4px!important;
+  }
+  body.byl-secure-checkout-shell .byl-progressive-checkout .byl-checkout-track::before {
+    top:19px;
   }
 }
