@@ -132,7 +132,8 @@ add_action('wp_enqueue_scripts', static function (): void {
     // Smart Coupons public.js also requests a total refresh on payment method
     // changes. Preserve that business behavior through the native Woo event,
     // without bringing back the legacy card script or its repeated listeners.
-    wp_add_inline_script('byl-local-checkout',
-        "jQuery(function($){$('form.byl-checkout-form').on('change.bylCouponPayment','input[name=\"payment_method\"]',function(){$(document.body).trigger('update_checkout');});});",
-        'after');
+    $payment_refresh = <<<'JS'
+jQuery(function($){$('form.byl-checkout-form').on('change.bylCouponPayment','input[name="payment_method"]',function(){$(document.body).trigger('update_checkout');});});
+JS;
+    wp_add_inline_script('byl-local-checkout', $payment_refresh, 'after');
 }, PHP_INT_MAX);
