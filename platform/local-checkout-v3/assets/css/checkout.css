@@ -1264,3 +1264,92 @@ body.byl-secure-checkout-shell #main-content.byl-commerce-content .byl-progressi
     .byl-progressive-checkout .byl-summary-card {padding-left:12px!important;padding-right:12px!important}
   }
 }
+
+/* Owner mobile UAT: quiet summary dividers and restore the brand header.
+   Keep the real summary, Woo totals, sheet close control and cart return. */
+@media(max-width:760px){
+  body.woocommerce-checkout.byl-secure-checkout-shell .byl-secure-header {
+    display:block!important;
+  }
+  body.woocommerce-checkout.byl-secure-checkout-shell .byl-secure-header__inner {
+    grid-template-columns:minmax(0,1fr) auto;
+    min-height:0;
+    padding:9px 14px;
+    gap:0 10px;
+  }
+  body.byl-secure-checkout-shell .byl-secure-brand {
+    max-width:155px;
+    min-width:0;
+  }
+  body.byl-secure-checkout-shell .byl-secure-brand img {
+    display:block;
+    width:auto;
+    height:auto;
+    max-width:100%;
+    max-height:34px;
+    object-fit:contain;
+  }
+  body.byl-secure-checkout-shell .byl-secure-header__assurance {
+    font-size:11px;
+    white-space:nowrap;
+  }
+  body.byl-secure-checkout-shell .byl-secure-header__links {
+    display:none;
+  }
+  body.byl-secure-checkout-shell .byl-progressive-checkout .byl-checkout-heading {
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip-path:inset(50%);
+    white-space:nowrap;
+  }
+  .byl-progressive-checkout .byl-checkout-mobile-close {
+    display:none!important;
+  }
+  .byl-progressive-checkout .byl-checkout-return {
+    margin:4px 0 4px!important;
+  }
+  .byl-progressive-checkout .byl-summary-card {
+    --byl-summary-divider:#eee9eb;
+  }
+  .byl-progressive-checkout .byl-summary-card .byl-summary-products {
+    padding-bottom:12px;
+    border-bottom:1px solid var(--byl-summary-divider)!important;
+  }
+  .byl-progressive-checkout .byl-summary-card .byl-payment-review {
+    padding:9px 0;
+    border-bottom:0!important;
+  }
+  .byl-progressive-checkout .byl-summary-card .byl-review-details>div {
+    border:0!important;
+    padding:8px 0!important;
+  }
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr,
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th,
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+    border:0!important;
+  }
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th,
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+    padding-top:7px!important;
+    padding-bottom:7px!important;
+  }
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr:first-child {
+    border-top:1px solid var(--byl-summary-divider)!important;
+  }
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total {
+    border-top:1px dashed #e6dfe2!important;
+  }
+  .byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total>* {
+    padding-top:12px!important;
+    padding-bottom:8px!important;
+  }
+  .byl-progressive-checkout .byl-summary-card .byl-summary-trust {
+    border-top:0!important;
+    margin-top:8px;
+    padding-top:6px;
+  }
+}
