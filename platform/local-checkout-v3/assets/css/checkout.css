@@ -951,3 +951,89 @@ body.byl-secure-checkout-shell.woocommerce-checkout > .select2-container--open.s
    display:none!important;
  }
 }
+
+/* Local/Shoptimizer compatibility: the V3 grid already owns both columns.
+   Reset the legacy 41.176% floated order review only inside this summary.
+   Keep the native table, shipping inputs, totals and payment hooks intact. */
+.byl-progressive-checkout .byl-summary-card .byl-summary-body {
+  display:block;
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+}
+.byl-progressive-checkout .byl-summary-card #order_review {
+  display:block!important;
+  float:none!important;
+  clear:both!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box;
+}
+.byl-progressive-checkout .byl-summary-card #order_review_heading {
+  float:none!important;
+  clear:none!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table {
+  width:100%!important;
+  max-width:100%!important;
+  table-layout:auto;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th,
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+  display:table-cell;
+  width:auto!important;
+  vertical-align:top;
+  line-height:1.55;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot th {
+  text-align:left!important;
+  padding-right:12px!important;
+  overflow-wrap:anywhere;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot td {
+  text-align:right!important;
+}
+.byl-progressive-checkout .byl-summary-card #order_review table.woocommerce-checkout-review-order-table tfoot .woocommerce-Price-amount,
+.byl-progressive-checkout .byl-summary-card .byl-summary-product>span {
+  white-space:nowrap;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-product {
+  min-width:0;
+  margin-bottom:12px;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-product:last-child {margin-bottom:0}
+.byl-progressive-checkout .byl-summary-card .byl-summary-product strong {
+  overflow-wrap:anywhere;
+}
+.byl-progressive-checkout .byl-summary-card .byl-shipping-display {
+  display:block;
+  overflow-wrap:anywhere;
+}
+.byl-progressive-checkout .byl-summary-card #order_review .cart-custom-field {
+  float:none!important;
+  clear:both;
+  width:100%!important;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:16px 0 0;
+  overflow-wrap:anywhere;
+}
+.byl-progressive-checkout .byl-summary-card #order_review .cart-custom-field img {
+  max-width:100%;
+  height:auto;
+}
+.byl-progressive-checkout .byl-summary-card .byl-summary-trust {
+  float:none!important;
+  clear:both;
+  width:100%;
+  margin:12px 0 0;
+  border-top:1px solid var(--byl-line);
+  box-sizing:border-box;
+}
+/* Retain the existing summary collapse behavior at every viewport. */
+.byl-progressive-checkout.is-enhanced .byl-summary-card:not(.is-open) .byl-summary-body {
+  display:none;
+}
