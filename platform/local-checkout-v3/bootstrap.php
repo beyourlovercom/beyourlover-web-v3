@@ -137,3 +137,45 @@ jQuery(function($){$('form.byl-checkout-form').on('change.bylCouponPayment','inp
 JS;
     wp_add_inline_script('byl-local-checkout', $payment_refresh, 'after');
 }, PHP_INT_MAX);
+
+/** Display-only merchandise savings: current-currency regular line prices
+ * less actual Woo pre-coupon line subtotals, plus applied coupon discounts.
+ * Use Woo's cart tax-display convention. Never count hypothetical shipping
+ * charges, and never write totals or change a coupon.
+ */
+function byl_local_checkout_v3_savings_amount(WC_Cart $cart): float {
+    $inclusive = $cart->display_prices_including_tax();
+    $amount = 0.0;
+    foreach ($cart->get_cart() as $line) {
+        $product = $line['data'] ?? null;
+        $qty = (float) ($line['quantity'] ?? 0);
+        if (!$product instanceof WC_Product || $qty <= 0
+            || !isset($line['line_subtotal']) || !is_numeric($line['line_subtotal'])) continue;
+        $regular = $product->get_regular_price();
+        if (!is_numeric($regular) || (float) $regular <= 0) continue;
+        $actual = (float) $line['line_subtotal'];
+        if ($actual < 0) continue;
+        if ($inclusive) $actual += (float) ($line['line_subtotal_tax'] ?? 0);
+        $args = ['qty' => $qty, 'price' => (float) $regular];
+        $reference = $inclusive ? wc_get_price_including_tax($product, $args)
+            : wc_get_price_excluding_tax($product, $args);
+        $amount += max(0.0, (float) $reference - $actual);
+    }
+    $amount += max(0.0, (float) $cart->get_discount_total()
+        + ($inclusive ? (float) $cart->get_discount_tax() : 0.0));
+    return round(max(0.0, $amount), wc_get_price_decimals());
+}
+function byl_local_checkout_v3_savings_html($cart): string {
+    $amount = $cart instanceof WC_Cart ? byl_local_checkout_v3_savings_amount($cart) : 0.0;
+    return '<div class="byl-summary-savings" aria-live="polite"' . ($amount > 0 ? '' : ' hidden') . '>'
+        . '<span>' . esc_html__('You saved:', 'beyourlover-v3') . '</span> <strong>'
+        . wp_kses_post(wc_price($amount)) . '</strong></div>';
+}
+// Native Woo review AJAX already recalculates coupons, tax and totals. Replace
+// the savings fragment in the same response, including when savings reach zero.
+add_filter('woocommerce_update_order_review_fragments', static function ($fragments) {
+    if (!byl_local_checkout_v3_scope() || !is_array($fragments)
+        || isset($fragments['form.woocommerce-checkout'])) return $fragments;
+    $fragments['.byl-summary-savings'] = byl_local_checkout_v3_savings_html(WC()->cart);
+    return $fragments;
+}, 30);
