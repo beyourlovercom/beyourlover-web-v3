@@ -54,7 +54,7 @@ $cart = WC()->cart;
 
               <div class="byl-address-persistence" data-byl-address-persistence>
                 <label class="byl-address-choice" for="byl_save_address">
-                  <input type="checkbox" id="byl_save_address" name="byl_save_address" value="1" <?php disabled(!is_user_logged_in()); ?>>
+                  <input type="checkbox" id="byl_save_address" name="byl_save_address" value="1" <?php checked(is_user_logged_in()); disabled(!is_user_logged_in()); ?>>
                   <span>Save this address for future orders</span>
                 </label>
                 <?php if (!is_user_logged_in()) : ?>
