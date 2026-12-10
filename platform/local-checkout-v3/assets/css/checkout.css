@@ -254,7 +254,7 @@ body.woocommerce-checkout #main-content.byl-commerce-content{max-width:1200px;ma
 .byl-checkout-track>[data-byl-track]>span{display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--byl-line);border-radius:50%;font-size:12px}
 .byl-checkout-track>[aria-current="step"]{color:var(--byl-brand);font-weight:700}
 .byl-checkout-track>[aria-current="step"]>span{background:var(--byl-brand);color:white;border-color:var(--byl-brand)}
-.byl-shipping-rate-section{margin-top:19px;border-top:1px solid var(--byl-line);padding-top:18px}
+.byl-shipping-rate-section{margin-top:0;border-top:0;padding-top:0}
 .byl-shipping-rate-section>h2,.byl-payment-options-heading{margin:0 0 13px;font:600 17px/1.45 var(--byl-font)}
 .byl-delivery-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 .byl-delivery-rate{min-height:64px}
