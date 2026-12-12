@@ -1,0 +1,13 @@
+/* Only the secure Local checkout body; preserve site's existing font/VI inheritance. */
+.byl-secure-checkout-shell {
+  --byl-brand:var(--byl-drawer-brand,#9b3749);
+  --byl-brand-hover:#7f2d3c;--byl-brand-soft:#f7ecef;
+  --byl-ink:#161316;--byl-ink-2:#655e62;--byl-ink-3:#756e72;
+  --byl-surface:#fff;--byl-surface-soft:#f8f6f7;--byl-line:#e7e2e4;
+  --byl-focus:var(--byl-brand);--byl-danger:#b4233e;
+  --byl-font:var(--byl-checkout-font,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
+  --byl-font-weight-medium:500;--byl-font-weight-semibold:600;
+  --byl-shell-max:1440px;--byl-gutter:clamp(20px,4vw,56px);
+}
+.byl-secure-checkout-shell *,.byl-secure-checkout-shell *::before,.byl-secure-checkout-shell *::after{box-sizing:border-box}
+@media(max-width:640px){.byl-secure-checkout-shell{--byl-gutter:20px}}

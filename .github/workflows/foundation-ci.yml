@@ -102,6 +102,13 @@ jobs:
         run: node --check scripts/test_cart_only_cta_fixed_dom_contract.js && node scripts/test_cart_only_cta_fixed_dom_contract.js
       - name: Cart to Checkout native handoff contract
         run: node scripts/test_cart_checkout_handoff_c1c4.js
+      - name: WWW legacy Bundle notice JSON boundary regression
+        run: |
+          cp scripts/fixtures/www-bundle-notice-original.php "$RUNNER_TEMP/functions.php"
+          patch --batch --fuzz=0 "$RUNNER_TEMP/functions.php" release/byl-www-cart-bundle-notice-json-20261212.patch
+          php -l "$RUNNER_TEMP/functions.php"
+          php scripts/test_www_bundle_notice_json.php rest "$RUNNER_TEMP/functions.php"
+          php scripts/test_www_bundle_notice_json.php native "$RUNNER_TEMP/functions.php"
       - name: Cart native Woo shipping-zone parity regression
         run: php scripts/test_cart_promotion_native_authority.php
       - name: Free Shipping landing page contract
@@ -110,6 +117,8 @@ jobs:
         run: node scripts/test_cart_coupon_ui.js
       - name: Cart V3 canonical brand tokens
         run: node scripts/test_cart_vi_tokens.js
+      - name: Local and WWW Checkout adapter scope and notice contract
+        run: php platform/local-checkout-v3/test-scope.php
       - name: Checkout Secure Shell V1 contract
         run: node scripts/test_checkout_secure_shell.js
       - name: G5 checkout 3DS and duplicate submit lock regression
