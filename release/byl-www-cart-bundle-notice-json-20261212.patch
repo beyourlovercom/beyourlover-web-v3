@@ -1,0 +1,23 @@
+--- a/functions.php
++++ b/functions.php
+@@ -2368,12 +2368,18 @@
+     if ( $category_count >= $min_quantity ) {
+         if ( ! $has_coupon ) {
+             WC()->cart->apply_coupon( $coupon_code );
+-            wc_print_notice( '已自动为您应用 Bundle 分类满 2 件 8 折优惠！', 'notice' );
++            // REST responses must remain JSON; Woo coupon logic above is unchanged.
++            if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
++                wc_print_notice( '已自动为您应用 Bundle 分类满 2 件 8 折优惠！', 'notice' );
++            }
+         }
+     } else {
+         if ( $has_coupon ) {
+             WC()->cart->remove_coupon( $coupon_code );
+-            wc_print_notice( '未满足 Bundle 分类满 2 件条件，折扣已移除。', 'notice' );
++            // REST responses must remain JSON; Woo coupon logic above is unchanged.
++            if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
++                wc_print_notice( '未满足 Bundle 分类满 2 件条件，折扣已移除。', 'notice' );
++            }
+         }
+     }
+ }
