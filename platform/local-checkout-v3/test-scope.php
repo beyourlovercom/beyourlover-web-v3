@@ -71,3 +71,5 @@ $GLOBALS['notice_fixture']=$all;
 $_GET['byl_native_checkout']='1';byl_checkout_v3_remove_stale_add_notices();check($GLOBALS['notice_fixture']===$all,'native fallback keeps notices');unset($_GET['byl_native_checkout']);
 byl_checkout_v3_remove_stale_add_notices();
 check($GLOBALS['notice_fixture']===['success'=>[$coupon],'error'=>[$error],'notice'=>[$info]],'V3 checkout removes only native added-product success notices');
+
+check(preg_match('~\.byl-progressive-checkout \.byl-checkout-stages > \.wcpay-express-checkout-wrapper\s*\{\s*display:none!important;\s*\}~', $css)===1,'duplicate top WooPayments presentation only hidden on V3');

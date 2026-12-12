@@ -942,14 +942,11 @@ body.byl-secure-checkout-shell.woocommerce-checkout > .select2-container--open.s
   .byl-contact-card{padding-top:8px!important;padding-bottom:9px!important}
   .byl-account-entry{margin-bottom:5px!important}
 }
-/* WooPayments may render an unfinished express-payment iframe with only an
-   orphan OR separator at 320px. While provider declares aria-busy=true,
-   hide that unfinished block, not a ready/available express wallet.
-   Provider controls, amount and payment submit are unchanged. */
-@media(max-width:760px) {
- .byl-progressive-checkout .wcpay-express-checkout-wrapper:has(#wcpay-express-checkout-element[aria-busy="true"]) {
-   display:none!important;
- }
+/* Owner WWW UAT: keep the Express Checkout inside Add shipping details.
+   Hide only the duplicate top WooPayments presentation in the V3 stages.
+   The native fallback, lower Stripe wallet and payment methods stay intact. */
+.byl-progressive-checkout .byl-checkout-stages > .wcpay-express-checkout-wrapper {
+  display:none!important;
 }
 
 /* Local/Shoptimizer compatibility: the V3 grid already owns both columns.
