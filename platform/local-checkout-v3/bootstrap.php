@@ -56,6 +56,40 @@ add_action('wp', static function (): void {
     }
 }, 1);
 
+/** Only stale, native add-to-cart success notices are redundant on V3 Checkout.
+ * Keep coupon successes, all errors, other notices and native fallback intact.
+ */
+function byl_checkout_v3_is_add_to_cart_notice(string $message): bool {
+    // Woo adds an optional View cart / Continue shopping link with wc-forward.
+    $message = preg_replace('~<a\b[^>]*\bclass=["\x27][^"\x27]*\bwc-forward\b[^"\x27]*["\x27][^>]*>.*?</a>~is', '', $message);
+    $normalize = static function (string $value): string {
+        return trim(html_entity_decode(wp_strip_all_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    };
+    $message = $normalize((string) $message);
+    $marker = 'BYL_NATIVE_PRODUCT_PLACEHOLDER';
+    foreach ([1, 2, 5] as $count) {
+        $template = $normalize(sprintf(_n('%s has been added to your cart.', '%s have been added to your cart.', $count, 'woocommerce'), $marker));
+        if (strpos($template, $marker) === false) continue;
+        $pattern = str_replace($marker, '.+', preg_quote($template, '~'));
+        if (preg_match('~^' . $pattern . '$~usD', $message) === 1) return true;
+    }
+    return false;
+}
+function byl_checkout_v3_remove_stale_add_notices(): void {
+    if (!byl_local_checkout_v3_route() || !function_exists('wc_get_notices') || !function_exists('wc_set_notices')) return;
+    $all = wc_get_notices();
+    if (empty($all['success']) || !is_array($all['success'])) return;
+    $kept = array_values(array_filter($all['success'], static function ($notice): bool {
+        return !is_array($notice) || !is_string($notice['notice'] ?? null)
+            || !byl_checkout_v3_is_add_to_cart_notice($notice['notice']);
+    }));
+    if (count($kept) !== count($all['success'])) {
+        $all['success'] = $kept;
+        wc_set_notices($all);
+    }
+}
+add_action('wp', 'byl_checkout_v3_remove_stale_add_notices', 30);
+
 add_filter('template_include', static function (string $template): string {
     return byl_local_checkout_v3_route() ? __DIR__ . '/page-checkout.php' : $template;
 }, 99);

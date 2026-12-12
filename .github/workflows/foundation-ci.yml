@@ -117,6 +117,8 @@ jobs:
         run: node scripts/test_cart_coupon_ui.js
       - name: Cart V3 canonical brand tokens
         run: node scripts/test_cart_vi_tokens.js
+      - name: Local and WWW Checkout adapter scope and notice contract
+        run: php platform/local-checkout-v3/test-scope.php
       - name: Checkout Secure Shell V1 contract
         run: node scripts/test_checkout_secure_shell.js
       - name: G5 checkout 3DS and duplicate submit lock regression

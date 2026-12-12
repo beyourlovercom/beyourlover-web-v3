@@ -55,3 +55,19 @@ $GLOBALS['host']='local.beyourlover.com';check(!byl_local_checkout_v3_route(),'L
 $GLOBALS['option']='yes';check(byl_local_checkout_v3_route() && byl_checkout_v3_is_local_test(),'Local fence still required');
 $GLOBALS['env']='production';check(!byl_local_checkout_v3_route(),'Local wrong environment denied');
 $GLOBALS['host']='dev.beyourlover.com';check(!byl_local_checkout_v3_route(),'Dev remains excluded');
+
+function wp_strip_all_tags($s){return strip_tags($s);}
+function _n($singular,$plural,$count,$domain){return $count===1?$singular:$plural;}
+function wc_get_notices(){return $GLOBALS['notice_fixture'];}
+function wc_set_notices($notices){$GLOBALS['notice_fixture']=$notices;}
+$GLOBALS['host']='www.beyourlover.com';$GLOBALS['env']='production';$GLOBALS['www_option']='yes';$GLOBALS['checkout']=true;
+$add=['notice'=>'&ldquo;Fixture&rdquo; has been added to your cart. <a href="/shop/" class="button wc-forward">Continue shopping</a>','data'=>[]];
+$plural=['notice'=>'&ldquo;A&rdquo; and &ldquo;B&rdquo; have been added to your cart.','data'=>[]];
+$coupon=['notice'=>'Coupon code applied successfully.','data'=>[]];
+$error=['notice'=>'Item cannot be added to your cart.','data'=>[]];
+$info=['notice'=>'Your address is required.','data'=>[]];
+$all=['success'=>[$add,$plural,$coupon],'error'=>[$error],'notice'=>[$info]];
+$GLOBALS['notice_fixture']=$all;
+$_GET['byl_native_checkout']='1';byl_checkout_v3_remove_stale_add_notices();check($GLOBALS['notice_fixture']===$all,'native fallback keeps notices');unset($_GET['byl_native_checkout']);
+byl_checkout_v3_remove_stale_add_notices();
+check($GLOBALS['notice_fixture']===['success'=>[$coupon],'error'=>[$error],'notice'=>[$info]],'V3 checkout removes only native added-product success notices');
