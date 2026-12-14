@@ -61,7 +61,9 @@ jobs:
           PHP
           "$wp" config set WP_HTTP_BLOCK_EXTERNAL true --path="$root" --raw
           "$wp" plugin activate woocommerce --path="$root"
-          test "$("$wp" plugin get woocommerce --field=version --path="$root")" = 11.3.2
+          "$wp" plugin is-active woocommerce --path="$root"
+          "$wp" plugin get woocommerce --field=version --path="$root"
+          "$wp" eval 'echo "WC_RUNTIME_VERSION=".WC_VERSION.PHP_EOL; if (WC_VERSION !== "11.3.2") exit(1); echo "WC_ACTIVE=PASS".PHP_EOL;' --path="$root"
       - name: Reproduce actual native errors before patch
         shell: bash
         run: |
