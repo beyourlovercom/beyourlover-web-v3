@@ -51,7 +51,7 @@ class WC_Customer {
     throw new RuntimeException('Bad customer method:'.$n);
   }
 }
-require __DIR__.'/../theme/beyourlover-v3/inc/checkout-address-contract.php';
+require __DIR__ . (in_array('--local-v3', $argv ?? [], true) ? '/../platform/local-checkout-v3/inc/checkout-address-contract.php' : '/../theme/beyourlover-v3/inc/checkout-address-contract.php');
 $calls=0;
 function ok($good,$message) {
  global $calls;if(!$good)throw new RuntimeException('FAIL '.$message);$calls++;

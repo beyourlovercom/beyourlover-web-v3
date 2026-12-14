@@ -2,6 +2,50 @@
 /** Checkout field contract. Applies to classic Woo checkout and wc-ajax processing alike. */
 defined('ABSPATH') || exit;
 
+
+/**
+ * V3 uses the real billing_* controls for the delivery address. The native
+ * separate shipping form is hidden; it must never become the address source.
+ * Do not change the site's shipping destination option or native fallback.
+ */
+add_filter('woocommerce_ship_to_different_address_checked', static function ($checked) {
+    return byl_local_checkout_v3_scope() ? 0 : $checked;
+}, PHP_INT_MAX);
+
+/** Run before Woo collects posted data, including its legacy posted-data copy. */
+add_action('woocommerce_before_checkout_process', static function (): void {
+    if (!byl_local_checkout_v3_ajax() || ($_GET['wc-ajax'] ?? '') !== 'checkout') return;
+    // Woo treats "0" as false and copies validated billing_* into shipping_*.
+    $_POST['ship_to_different_address'] = '0';
+}, 1);
+
+/** Backstop for gateway code that calls get_posted_data() independently. */
+add_filter('woocommerce_checkout_posted_data', static function (array $data): array {
+    if (!byl_local_checkout_v3_ajax() || ($_GET['wc-ajax'] ?? '') !== 'checkout') return $data;
+    $data['ship_to_different_address'] = false;
+    foreach (['first_name','last_name','company','country','address_1','address_2','city','state','postcode'] as $key) {
+        $data['shipping_' . $key] = $data['billing_' . $key] ?? '';
+    }
+    // Never overwrite shipping_phone or the separate byl_invoice_* fields.
+    return $data;
+}, 10);
+
+/**
+ * Native Woo review AJAX derives s_* from the checkbox. Normalize the
+ * destination even for a stale open V3 page, before Woo reads these fields.
+ * This hook runs after Woo's update-order-review nonce verification.
+ */
+add_action('woocommerce_checkout_update_order_review', static function (): void {
+    if (!byl_local_checkout_v3_ajax() || ($_GET['wc-ajax'] ?? '') !== 'update_order_review') return;
+    foreach (['country','state','postcode','city','address','address_2'] as $key) {
+        if (isset($_POST[$key]) && is_string($_POST[$key])) {
+            $_POST['s_' . $key] = $_POST[$key];
+        } else {
+            unset($_POST['s_' . $key]);
+        }
+    }
+}, 1);
+
 add_filter('woocommerce_checkout_fields', static function (array $fields): array {
     unset($fields['billing']['billing_phone']);
     unset($fields['shipping']['shipping_phone']);

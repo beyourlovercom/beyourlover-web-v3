@@ -1,0 +1,79 @@
+name: Checkout V3 native shipping validation
+on:
+  pull_request:
+    paths:
+      - 'platform/local-checkout-v3/**'
+      - '.github/workflows/checkout-v3-native-shipping.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-shipping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: checkout_v3_disposable
+          MYSQL_USER: checkout_fixture
+          MYSQL_PASSWORD: disposable-only
+          MYSQL_ROOT_PASSWORD: disposable-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pdisposable-root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli,zip,curl
+          coverage: none
+      - name: Provision isolated WordPress and WooCommerce only
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/wp" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          chmod +x "$RUNNER_TEMP/wp"
+          wp="$RUNNER_TEMP/wp"
+          root="$RUNNER_TEMP/checkout-fixture"
+          "$wp" core download --path="$root" --version=7.0
+          "$wp" config create --path="$root" --dbname=checkout_v3_disposable --dbuser=checkout_fixture --dbpass=disposable-only --dbhost=127.0.0.1 --skip-check
+          "$wp" config set DISABLE_WP_CRON true --path="$root" --raw
+          "$wp" config set WP_ENVIRONMENT_TYPE staging --path="$root"
+          "$wp" core install --path="$root" --url=http://checkout-v3.invalid --title=DisposableCheckout --admin_user=fixture --admin_password=disposable-only --admin_email=admin@example.invalid --skip-email
+          "$wp" plugin install woocommerce --version=11.3.2 --path="$root"
+          mkdir -p "$root/wp-content/mu-plugins"
+          cat > "$root/wp-content/mu-plugins/checkout-isolation.php" <<'PHP'
+          <?php
+          add_filter('pre_wp_mail', static fn() => true, PHP_INT_MAX);
+          add_filter('pre_http_request', static fn() => new WP_Error('checkout_fixture_no_network'), PHP_INT_MAX);
+          add_action('woocommerce_before_checkout_process', static function() {
+              if (!defined('WP_CLI') || !WP_CLI) throw new RuntimeException('No HTTP checkout allowed');
+          }, 0);
+          PHP
+          "$wp" config set WP_HTTP_BLOCK_EXTERNAL true --path="$root" --raw
+          "$wp" plugin activate woocommerce --path="$root"
+          "$wp" plugin is-active woocommerce --path="$root"
+          "$wp" plugin get woocommerce --field=version --path="$root"
+          "$wp" eval 'echo "WC_RUNTIME_VERSION=".WC_VERSION.PHP_EOL; if (WC_VERSION !== "11.3.2") exit(1); echo "WC_ACTIVE=PASS".PHP_EOL;' --path="$root"
+      - name: Reproduce actual native errors before patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=1a5973edb94b2d34f7a566405a3d70e3f34cc3d3
+          mkdir -p "$RUNNER_TEMP/before"
+          git archive "$base" platform/local-checkout-v3 | tar -x -C "$RUNNER_TEMP/before"
+          BYL_CHECKOUT_VARIANT=before BYL_CHECKOUT_SOURCE="$RUNNER_TEMP/before/platform/local-checkout-v3" "$RUNNER_TEMP/wp" eval-file platform/local-checkout-v3/test-native-shipping.php --path="$RUNNER_TEMP/checkout-fixture"
+      - name: Validate patched actual native fields without creating orders
+        shell: bash
+        run: |
+          set -euo pipefail
+          BYL_CHECKOUT_VARIANT=after BYL_CHECKOUT_SOURCE="$GITHUB_WORKSPACE/platform/local-checkout-v3" "$RUNNER_TEMP/wp" eval-file platform/local-checkout-v3/test-native-shipping.php --path="$RUNNER_TEMP/checkout-fixture"
