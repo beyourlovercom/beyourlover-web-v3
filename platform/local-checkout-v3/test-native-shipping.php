@@ -21,8 +21,21 @@ add_filter('pre_option_byl_local_checkout_v3_enabled', static fn() => 'yes');
 update_option('woocommerce_ship_to_destination', 'shipping');
 update_option('woocommerce_allowed_countries', 'all');
 update_option('woocommerce_ship_to_countries', '');
+update_option('woocommerce_default_country', 'US:CA');
+// A clean Woo installation has no enabled shipping rates; establish a
+// genuine flat-rate fixture so needs_shipping_address() is true.
+$zone = new WC_Shipping_Zone(0);
+$instance = $zone->add_shipping_method('flat_rate');
+must($instance > 0, 'disposable shipping method created');
+update_option('woocommerce_flat_rate_' . $instance . '_settings',
+    ['enabled'=>'yes','title'=>'Fixture flat rate','cost'=>'10','tax_status'=>'none']);
 if (!WC()->session || !WC()->cart) wc_load_cart();
 must(WC()->cart->is_empty(), 'new disposable cart empty');
+WC()->customer->set_billing_country('US');
+WC()->customer->set_billing_state('CA');
+WC()->customer->set_shipping_country('US');
+WC()->customer->set_shipping_state('CA');
+
 $product = new WC_Product_Simple();
 $product->set_name('Disposable checkout fixture');
 $product->set_regular_price('69');
@@ -30,6 +43,10 @@ $product->set_status('publish');
 $product->set_virtual(false);
 $product->save();
 must((bool) WC()->cart->add_to_cart($product->get_id(), 1), 'isolated physical cart');
+echo wp_json_encode(['shipping_enabled'=>wc_shipping_enabled(),
+    'billing_only'=>wc_ship_to_billing_address_only(),
+    'needs_shipping'=>WC()->cart->needs_shipping(),
+    'methods'=>array_keys(WC()->shipping()->get_shipping_methods())]) . PHP_EOL;
 must(WC()->cart->needs_shipping_address(), 'real Woo needs shipping address');
 $ordersBefore = count(wc_get_orders(['limit'=>-1,'return'=>'ids']));
 require $source . '/bootstrap.php';
