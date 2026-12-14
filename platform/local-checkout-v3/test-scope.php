@@ -13,8 +13,8 @@ function is_wc_endpoint_url(){return $GLOBALS['endpoint'];}
 function WC(){return (object)[];}
 function wp_unslash($s){return $s;}
 function wp_parse_str($s,&$out){parse_str($s,$out);}
-function add_action($name,$callback,$priority=10,$args=1){}
-function add_filter($name,$callback,$priority=10,$args=1){}
+function add_action($name,$callback,$priority=10,$args=1){$GLOBALS["hooks"][$name][$priority][]=$callback;}
+function add_filter($name,$callback,$priority=10,$args=1){add_action($name,$callback,$priority,$args);}
 require __DIR__.'/bootstrap.php';
 function check($ok,$label){if(!$ok){fwrite(STDERR,"FAIL ".$label.PHP_EOL);exit(1);}echo "PASS ".$label.PHP_EOL;}
 check(!byl_local_checkout_v3_route(),'default off');
@@ -73,3 +73,56 @@ byl_checkout_v3_remove_stale_add_notices();
 check($GLOBALS['notice_fixture']===['success'=>[$coupon],'error'=>[$error],'notice'=>[$info]],'V3 checkout removes only native added-product success notices');
 
 check(preg_match('~\.byl-progressive-checkout \.byl-checkout-stages > \.wcpay-express-checkout-wrapper\s*\{\s*display:none!important;\s*\}~', $css)===1,'duplicate top WooPayments presentation only hidden on V3');
+
+
+// Regression for #43344: model native Woo fieldset selection from the
+// installed Woo source (get_posted_data/maybe_skip_fieldset). No order POST.
+require __DIR__.'/inc/checkout.php';
+$default=$GLOBALS['hooks']['woocommerce_ship_to_different_address_checked'][PHP_INT_MAX][0];
+$before=$GLOBALS['hooks']['woocommerce_before_checkout_process'][1][0];
+$posted=$GLOBALS['hooks']['woocommerce_checkout_posted_data'][10][0];
+$review=$GLOBALS['hooks']['woocommerce_checkout_update_order_review'][1][0];
+check($default(1)===0,'V3 hidden separate shipping checkbox unchecked');
+$_GET['byl_native_checkout']='1';
+check($default(1)===1,'native fallback keeps configured checkbox');
+unset($_GET['byl_native_checkout']);
+$deliveryKeys=['first_name','last_name','address_1','city','postcode'];
+$requiredErrors=static function(array $d) use ($deliveryKeys): array {
+    $out=[];
+    foreach (['billing','shipping'] as $prefix) {
+        if ($prefix==='shipping' && empty($d['ship_to_different_address'])) continue;
+        foreach ($deliveryKeys as $key) {
+            if (trim((string)($d[$prefix.'_'.$key] ?? ''))==='') $out[]=$prefix.'_'.$key.'_required';
+        }
+    }
+    return $out;
+};
+foreach (['NL'=>'1234 AB','DE'=>'10115','US'=>'91767'] as $country=>$postcode) {
+    $data=['ship_to_different_address'=>true,'billing_country'=>$country,
+        'billing_first_name'=>'Test','billing_last_name'=>'Shopper','billing_address_1'=>'100 Fixture Street',
+        'billing_city'=>'Fixture City','billing_postcode'=>$postcode,'billing_state'=>$country==='US'?'CA':'',
+        'billing_address_2'=>'','shipping_country'=>'US','shipping_phone'=>'2025550100',
+        'byl_use_shipping_for_billing'=>0,'byl_invoice_country'=>'DE','byl_invoice_address_1'=>'Invoice Street',
+        'payment_method'=>'woocommerce_payments_ideal','shipping_method'=>['free_shipping:1']];
+    foreach ($deliveryKeys as $key) $data['shipping_'.$key]='';
+    check(count($requiredErrors($data))===5,$country.' baseline reproduces five hidden required fields (Woo contract fixture)');
+    $_GET=['wc-ajax'=>'checkout'];$_POST=['byl_local_checkout_v3'=>'1','ship_to_different_address'=>'1'];
+    $before();
+    check($_POST['ship_to_different_address']==='0',$country.' native collection receives same-address flag');
+    $fixed=$posted($data);
+    check($fixed['ship_to_different_address']===false && !$requiredErrors($fixed),$country.' complete visible address accepted by fieldset contract');
+    foreach ($deliveryKeys as $key) check($fixed['shipping_'.$key]===$data['billing_'.$key],$country.' canonical '.$key);
+    check($fixed['shipping_country']===$country && $fixed['shipping_state']===$data['billing_state'],$country.' country and state follow visible address');
+    foreach (['shipping_phone','byl_use_shipping_for_billing','byl_invoice_country','byl_invoice_address_1','payment_method','shipping_method'] as $key) check($fixed[$key]===$data[$key],$country.' preserve '.$key);
+    $missing=$data; $missing['billing_postcode']='';
+    check(in_array('billing_postcode_required',$requiredErrors($posted($missing)),true),$country.' genuinely missing postcode remains invalid');
+    unset($_POST['byl_local_checkout_v3']);$_POST['ship_to_different_address']='1';$before();
+    check($_POST['ship_to_different_address']==='1' && $posted($data)===$data,$country.' unmarked native submit untouched');
+    $_GET=['wc-ajax'=>'update_order_review'];$_POST=['post_data'=>'byl_local_checkout_v3=1&ship_to_different_address=1','country'=>$country,'state'=>$data['billing_state'],'postcode'=>$postcode,'city'=>'Fixture City','address'=>'100 Fixture Street','address_2'=>'','s_country'=>'US','s_postcode'=>'wrong','s_address'=>'','payment_method'=>'woocommerce_payments_ideal','shipping_method'=>['free_shipping:1']];
+    $review();
+    foreach (['country','state','postcode','city','address','address_2'] as $key) check($_POST['s_'.$key]===$_POST[$key],$country.' review canonical '.$key);
+    check($_POST['payment_method']==='woocommerce_payments_ideal' && $_POST['shipping_method']===['free_shipping:1'],$country.' review keeps payment and rates');
+    unset($_POST['postcode']);$review();check(!isset($_POST['s_postcode']),$country.' missing postcode not filled from stale data');
+    $_POST=['post_data'=>'billing_country=US','country'=>'US','s_country'=>'NL'];$review();check($_POST['s_country']==='NL',$country.' native review untouched');
+}
+unset($_GET['wc-ajax']);$_POST=[];

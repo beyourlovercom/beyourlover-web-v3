@@ -119,6 +119,8 @@ jobs:
         run: node scripts/test_cart_vi_tokens.js
       - name: Local and WWW Checkout adapter scope and notice contract
         run: php platform/local-checkout-v3/test-scope.php
+      - name: V3 delivery and separate billing contract
+        run: php scripts/test_checkout_address_genuine_contract.php --local-v3
       - name: Checkout Secure Shell V1 contract
         run: node scripts/test_checkout_secure_shell.js
       - name: G5 checkout 3DS and duplicate submit lock regression
