@@ -85,7 +85,11 @@
         "inc/product-modules.php",
         "woocommerce/single-product.php",
         "assets/js/product.js",
-        "assets/css/product.css"
+        "assets/css/product.css",
+        "assets/css/rugos-sf036c.css",
+        "assets/js/rugos-sf036c.js",
+        "single-product-rogus.php",
+        "template-parts/product/rugos-sf036c.php"
       ]
     },
     "shipping-ui": {
